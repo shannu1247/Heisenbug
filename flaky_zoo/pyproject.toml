@@ -1,0 +1,5 @@
+# The Flaky Zoo: a small fake app whose tests have PLANTED flaky bugs.
+# Ground truth for every planted test is in cases.yaml.
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

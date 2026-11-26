@@ -157,7 +157,10 @@ These rules are part of the spec because they are what makes the product trustwo
 - **Confirmed**: under perturbation, `n₁` runs (default 30) give failure rate `p₁`, with
   a one-sided Fisher exact test `p₁ > p₀` at p < 0.01, **and** `p₁ ≥ 0.5`.
 - **Deterministic reproduction**: `p₁ = 1.0` over ≥ 20 runs.
-- **Refuted**: the Wilson 95% upper bound on `p₁ − p₀` is < 0.1 after the full budget.
+- **Refuted**: the 95% upper bound on `p₁ − p₀` (Newcombe interval, built from Wilson
+  intervals) is < 0.15. (Phase 8: 0.10 was unreachable at 30 runs, because 0/30 still allows
+  a true rate of up to 11%.)
+- Errors (container crash, timeout, collection error) are never counted as passes or failures.
 - **Inconclusive**: anything else; the next experiment or more runs are scheduled while budget remains.
 - **Fix verified**: 0 failures in ≥ 50 runs under the triggering perturbation (Wilson 95%
   upper bound on failure rate ≈ 7%) **and** 0 failures in ≥ 20 baseline runs.

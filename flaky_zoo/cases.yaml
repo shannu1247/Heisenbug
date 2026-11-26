@@ -1,0 +1,198 @@
+# Flaky Zoo ground truth ("answer key").
+#
+# Each case says:
+#   nodeid      : the planted flaky test
+#   category    : the TRUE root cause (PRD section 5), or NONE for stable control tests
+#   trigger     : a change that makes the test fail (preceding tests + perturbations)
+#   direction   : "increase" = trigger makes it FAIL more (default)
+#                 "decrease" = trigger makes it PASS (network: fails without internet, passes with it)
+#   reproducible: false = no perturbation can force it (the honest answer is "inconclusive")
+#   polluter    : for ORDER_POLLUTION, the test that causes the failure
+#
+# scripts/validate_zoo.py checks that every trigger really works.
+
+cases:
+  # ---------------- ORDER_POLLUTION ----------------
+  - id: order_cache
+    nodeid: tests/order/test_cache_a_view.py::test_user_absent
+    category: ORDER_POLLUTION
+    polluter: tests/order/test_cache_b_login.py::test_login_sets_user
+    trigger: {preceding: [tests/order/test_cache_b_login.py::test_login_sets_user]}
+  - id: order_config
+    nodeid: tests/order/test_config.py::test_default_not_debug
+    category: ORDER_POLLUTION
+    polluter: tests/order/test_config.py::test_enable_debug
+    trigger: {preceding: [tests/order/test_config.py::test_enable_debug]}
+  - id: order_registry
+    nodeid: tests/order/test_plugins.py::test_no_plugins_registered
+    category: ORDER_POLLUTION
+    polluter: tests/order/test_zz_plugin_setup.py::test_register_plugin
+    trigger: {preceding: [tests/order/test_zz_plugin_setup.py::test_register_plugin]}
+  - id: order_counter
+    nodeid: tests/order/test_counter.py::test_counter_starts_at_zero
+    category: ORDER_POLLUTION
+    polluter: tests/order/test_counter.py::test_create_counter
+    trigger: {preceding: [tests/order/test_counter.py::test_create_counter]}
+  - id: order_env_var
+    nodeid: tests/order/test_mode.py::test_mode_defaults_to_dev
+    category: ORDER_POLLUTION
+    polluter: tests/order/test_mode_switch.py::test_switch_to_prod
+    trigger: {preceding: [tests/order/test_mode_switch.py::test_switch_to_prod]}
+
+  # ---------------- TIME ----------------
+  - id: time_month_end
+    nodeid: tests/time/test_clock.py::test_tomorrow_is_same_month
+    category: TIME
+    trigger: {perturbations: [{kind: freeze_clock, params: {at: "2026-01-31T10:00:00"}}]}
+  - id: time_late_greeting
+    nodeid: tests/time/test_clock.py::test_greeting_house_style
+    category: TIME
+    trigger: {perturbations: [{kind: freeze_clock, params: {at: "2026-03-10T23:00:00"}}]}
+  - id: time_session_midnight
+    nodeid: tests/time/test_clock.py::test_session_lasts_an_hour
+    category: TIME
+    trigger: {perturbations: [{kind: freeze_clock, params: {at: "2026-03-10T23:30:00"}}]}
+  - id: time_weekend_price
+    nodeid: tests/time/test_clock.py::test_standard_price
+    category: TIME
+    trigger: {perturbations: [{kind: freeze_clock, params: {at: "2026-03-14T12:00:00"}}]}
+
+  # ---------------- TIMEZONE_LOCALE ----------------
+  - id: tz_date_vs_utc
+    nodeid: tests/tz/test_timezone.py::test_local_date_matches_utc_date
+    category: TIMEZONE_LOCALE
+    notes: needs a COMBINATION (timezone alone only fails at some hours of the day)
+    trigger:
+      perturbations:
+        - {kind: timezone, params: {tz: Pacific/Kiritimati}}
+        - {kind: freeze_clock, params: {at: "2026-03-10T12:00:00+00:00"}}
+  - id: tz_epoch_format
+    nodeid: tests/tz/test_timezone.py::test_format_epoch_zero
+    category: TIMEZONE_LOCALE
+    trigger: {perturbations: [{kind: timezone, params: {tz: Asia/Kolkata}}]}
+  - id: tz_new_year_label
+    nodeid: tests/tz/test_timezone.py::test_new_year_day_label
+    category: TIMEZONE_LOCALE
+    trigger: {perturbations: [{kind: timezone, params: {tz: America/New_York}}]}
+
+  # ---------------- RANDOMNESS ----------------
+  - id: random_code
+    nodeid: tests/randomness/test_random.py::test_discount_code_has_four_digits
+    category: RANDOMNESS
+    trigger: {perturbations: [{kind: random_seed, params: {seed: 2}}]}
+  - id: random_backoff
+    nodeid: tests/randomness/test_random.py::test_backoff_within_budget
+    category: RANDOMNESS
+    trigger: {perturbations: [{kind: random_seed, params: {seed: 0}}]}
+  - id: random_server
+    nodeid: tests/randomness/test_random.py::test_pick_primary_server
+    category: RANDOMNESS
+    trigger: {perturbations: [{kind: random_seed, params: {seed: 0}}]}
+  - id: random_uuid
+    nodeid: tests/randomness/test_random.py::test_request_id_prefix
+    category: RANDOMNESS
+    reproducible: false
+    notes: uuid4 uses os.urandom; no seed can force it. Fails about 1 run in 16.
+
+  # ---------------- HASH_ORDER ----------------
+  - id: hash_first_tag
+    nodeid: tests/hashorder/test_sets.py::test_first_tag_is_alpha
+    category: HASH_ORDER
+    trigger: {perturbations: [{kind: hash_seed, params: {seed: 1}}]}
+  - id: hash_names_csv
+    nodeid: tests/hashorder/test_sets.py::test_names_csv
+    category: HASH_ORDER
+    trigger: {perturbations: [{kind: hash_seed, params: {seed: 0}}]}
+  - id: hash_dedupe
+    nodeid: tests/hashorder/test_sets.py::test_dedupe_keeps_order
+    category: HASH_ORDER
+    trigger: {perturbations: [{kind: hash_seed, params: {seed: 0}}]}
+
+  # ---------------- ASYNC_TIMING ----------------
+  - id: timing_thread
+    nodeid: tests/timing/test_timing.py::test_background_job_finishes
+    category: ASYNC_TIMING
+    trigger: {perturbations: [{kind: cpu_limit, params: {cpus: 0.1}}]}
+  - id: timing_asyncio
+    nodeid: tests/timing/test_timing.py::test_async_job_finishes
+    category: ASYNC_TIMING
+    trigger: {perturbations: [{kind: cpu_limit, params: {cpus: 0.1}}]}
+  - id: timing_render
+    nodeid: tests/timing/test_timing.py::test_render_is_fast
+    category: ASYNC_TIMING
+    trigger: {perturbations: [{kind: cpu_limit, params: {cpus: 0.1}}]}
+  - id: timing_ttl
+    nodeid: tests/timing/test_timing.py::test_cache_entry_still_fresh
+    category: ASYNC_TIMING
+    trigger: {perturbations: [{kind: cpu_limit, params: {cpus: 0.1}}]}
+
+  # ---------------- PARALLEL_CONFLICT ----------------
+  - id: parallel_file
+    nodeid: tests/parallel/test_export_a.py::test_export_report_a
+    category: PARALLEL_CONFLICT
+    trigger:
+      perturbations:
+        - {kind: parallel, params: {with: [tests/parallel/test_export_b.py::test_export_report_b]}}
+  - id: parallel_port
+    nodeid: tests/parallel/test_export_a.py::test_bind_metrics_port_a
+    category: PARALLEL_CONFLICT
+    trigger:
+      perturbations:
+        - {kind: parallel, params: {with: [tests/parallel/test_export_b.py::test_bind_metrics_port_b]}}
+  - id: parallel_sqlite
+    nodeid: tests/parallel/test_export_a.py::test_create_schema_a
+    category: PARALLEL_CONFLICT
+    trigger:
+      perturbations:
+        - {kind: parallel, params: {with: [tests/parallel/test_export_b.py::test_create_schema_b]}}
+
+  # ---------------- RESOURCE_LEAK ----------------
+  - id: leak_pool
+    nodeid: tests/leak/test_leaks.py::test_checkout_connection
+    category: RESOURCE_LEAK
+    trigger: {perturbations: [{kind: repeat_in_process, params: {count: 5}}]}
+  - id: leak_file_handles
+    nodeid: tests/leak/test_leaks.py::test_write_audit_log
+    category: RESOURCE_LEAK
+    trigger: {perturbations: [{kind: repeat_in_process, params: {count: 5}}]}
+  - id: leak_listeners
+    nodeid: tests/leak/test_leaks.py::test_subscribe_listener
+    category: RESOURCE_LEAK
+    trigger: {perturbations: [{kind: repeat_in_process, params: {count: 5}}]}
+
+  # ---------------- ENVIRONMENT ----------------
+  - id: env_var
+    nodeid: tests/environment/test_env.py::test_default_environment_is_dev
+    category: ENVIRONMENT
+    trigger: {perturbations: [{kind: env, params: {set: {ZOO_ENV: ci}}}]}
+  - id: env_cwd
+    nodeid: tests/environment/test_env.py::test_loads_sample_file
+    category: ENVIRONMENT
+    trigger: {perturbations: [{kind: cwd, params: {path: tests}}]}
+  - id: env_columns
+    nodeid: tests/environment/test_env.py::test_banner_fits_80_columns
+    category: ENVIRONMENT
+    trigger: {perturbations: [{kind: env, params: {set: {COLUMNS: "120"}}}]}
+
+  # ---------------- EXTERNAL_DEPENDENCY ----------------
+  - id: external_http
+    nodeid: tests/external/test_network.py::test_fetch_exchange_rate
+    category: EXTERNAL_DEPENDENCY
+    direction: decrease
+    notes: fails in the sandbox (no network); passes when network is allowed (needs approval)
+    trigger: {perturbations: [{kind: network, params: {enabled: true}}]}
+  - id: external_dns
+    nodeid: tests/external/test_network.py::test_resolve_api_host
+    category: EXTERNAL_DEPENDENCY
+    direction: decrease
+    trigger: {perturbations: [{kind: network, params: {enabled: true}}]}
+
+  # ---------------- CONTROLS (stable; must never be called flaky) ----------------
+  - {id: control_seeded_random, nodeid: tests/controls/test_stable.py::test_seeded_random_is_repeatable, category: NONE}
+  - {id: control_sorted_set, nodeid: tests/controls/test_stable.py::test_sorted_set, category: NONE}
+  - {id: control_injected_date, nodeid: tests/controls/test_stable.py::test_weekend_with_injected_date, category: NONE}
+  - {id: control_utc_epoch, nodeid: tests/controls/test_stable.py::test_epoch_in_explicit_utc, category: NONE}
+  - {id: control_cache_cleanup, nodeid: tests/controls/test_stable.py::test_cache_with_cleanup, category: NONE}
+  - {id: control_tmp_path, nodeid: tests/controls/test_stable.py::test_write_in_tmp_path, category: NONE}
+  - {id: control_pool_release, nodeid: tests/controls/test_stable.py::test_pool_acquire_release, category: NONE}
+  - {id: control_thread_join, nodeid: tests/controls/test_stable.py::test_thread_joined_properly, category: NONE}
