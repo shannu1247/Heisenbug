@@ -1,0 +1,36 @@
+# Who may call which MCP tool (ARCHITECTURE §4.4). Enforced by heisenbug.mcp.MCPHub.
+#
+# Three layers, in this order:  allowlist  ->  JSON-schema validation  ->  approval rule.
+# Anything not listed is DENIED. Servers still check paths/limits themselves.
+#
+# Roles are LLM agents (forensics, history, fixer) or graph nodes that use the sandbox
+# (intake, designer, runner, fix_verifier, applier). Wildcards: "server.*".
+default: deny
+
+agents:
+  # --- LLM agents: they only ever SEE the tools listed here ---
+  forensics:    [codeintel.get_test_context, codeintel.scan_nondeterminism,
+                 codeintel.find_shared_state, codeintel.read_source, codeintel.search_code,
+                 cihistory.flake_stats]
+  history:      [git.git_log, git.git_show, codeintel.log_for_path]
+  fixer:        [codeintel.read_source, codeintel.get_test_context]
+
+  # --- graph nodes (no LLM) ---
+  intake:       [testlab.collect_tests]
+  designer:     [testlab.list_perturbations]
+  runner:       [testlab.run_experiment, testlab.find_polluter]
+  triage:       [cihistory.flake_stats, testlab.run_experiment]
+  fix_verifier: [testlab.verify_patch]
+  applier:      [codeintel.apply_patch]
+
+# Calls that need a human "approve" first. The host passes approved=true (a host-only
+# argument that is hidden from every LLM) only after the approval gate said yes.
+require_approval:
+  - tool: codeintel.apply_patch
+  - tool: testlab.run_experiment
+    when: {perturbation: network}
+  - tool: testlab.verify_patch
+    when: {perturbation: network}
+
+# Arguments the LLM never sees or sets. The hub strips them from schemas and from calls.
+host_only_args: [approved]

@@ -1,7 +1,8 @@
 """What the graph nodes are GIVEN (LangGraph "context"). Not saved in checkpoints.
 
   llm       : the LLM gateway
-  lab       : runs things in the sandbox (Phase 10: EngineLab in-process; Phase 11: MCP client)
+  lab       : runs things in the sandbox. ThreadedLab = EngineLab in-process (tests, offline);
+              heisenbug.mcp.McpLab = the same calls through the MCP hub (Phase 11).
   toolboxes : tools per agent, e.g. {"forensics": ..., "history": ..., "fixer": ...}.
               A missing toolbox means "this agent has no tools": the graph skips it honestly.
 """
@@ -20,12 +21,14 @@ from ..llm import LLMGateway
 class Lab(Protocol):
     async def list_perturbations(self) -> list[dict]: ...
     async def collect_tests(self) -> list[str]: ...
+    # `approved` = a human approved this action (network access / changing the repo).
     async def run_experiment(self, target: str, preceding: list[str], perturbations: list[dict],
-                             runs: int) -> dict: ...
+                             runs: int, *, approved: bool = False) -> dict: ...
     async def find_polluter(self, target: str, candidates: list[str]) -> dict: ...
     async def verify_patch(self, target: str, diff: str, preceding: list[str],
-                           perturbations: list[dict], runs: int, baseline_runs: int) -> dict: ...
-    async def apply_patch(self, diff: str) -> dict: ...
+                           perturbations: list[dict], runs: int, baseline_runs: int, *,
+                           approved: bool = False) -> dict: ...
+    async def apply_patch(self, diff: str, *, approved: bool = False) -> dict: ...
 
 
 class LabError(RuntimeError):
@@ -52,17 +55,20 @@ class ThreadedLab:
     async def collect_tests(self) -> list[str]:
         return await self._call(self._lab.collect_tests)
 
-    async def run_experiment(self, target, preceding, perturbations, runs):
+    async def run_experiment(self, target, preceding, perturbations, runs, *, approved=False):
         return await self._call(self._lab.run_experiment, target, preceding, perturbations, runs)
 
     async def find_polluter(self, target, candidates):
         return await self._call(self._lab.find_polluter, target, candidates)
 
-    async def verify_patch(self, target, diff, preceding, perturbations, runs, baseline_runs):
+    async def verify_patch(self, target, diff, preceding, perturbations, runs, baseline_runs, *,
+                           approved=False):
         return await self._call(self._lab.verify_patch, target, diff, preceding, perturbations,
                                 runs, baseline_runs)
 
-    async def apply_patch(self, diff):
+    async def apply_patch(self, diff, *, approved=False):
+        if not approved:
+            raise PermissionError("apply_patch needs human approval")
         return await self._call(self._lab.apply_patch, diff)
 
 

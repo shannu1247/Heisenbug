@@ -287,7 +287,8 @@ async def network_gate(state: InvestigationState) -> dict:
     record = {"kind": "enable_network", "decision": decision, "at": _now(),
               "comment": answer.get("comment", "") if isinstance(answer, dict) else ""}
     if decision == "approve":
-        keep = [{**p, "needs_approval": False} for p in pending]
+        keep = [{**p, "needs_approval": False, "approved": p.get("needs_approval", False)}
+                for p in pending]
         return {"pending": keep, "approvals": [record]}
     keep = [p for p in pending if not p.get("needs_approval")]
     dropped = {p["hypothesis_id"] for p in needing}
@@ -302,7 +303,7 @@ async def runner(arg: dict, runtime: Runtime[Services]) -> dict:
     _emit(runtime, "experiment_started", id=p["id"], hypothesis_id=p["hypothesis_id"],
           runs=p["runs"])
     res = await runtime.context.lab.run_experiment(target, p["preceding"], p["perturbations"],
-                                                   p["runs"])
+                                                   p["runs"], approved=p.get("approved", False))
     rate, base = _rate(res), Rate(arg["baseline"]["failures"], arg["baseline"]["runs"])
     network_on = any(x["kind"] == "network" and x["params"].get("enabled") for x in p["perturbations"])
     direction = "decrease" if network_on else "increase"
@@ -420,9 +421,11 @@ def route_fixer(state: InvestigationState) -> str:
 async def fix_verify(state: InvestigationState, runtime: Runtime[Services]) -> dict:
     r, fix = _req(state), state["fix"]
     repro = state.get("reproduction") or {}
+    network_ok = any(a["kind"] == "enable_network" and a["decision"] == "approve"
+                     for a in state.get("approvals") or [])  # the trigger may need the network
     res = await runtime.context.lab.verify_patch(
         r.target, fix["diff"], repro.get("preceding", []), repro.get("perturbations", []),
-        FIX_TRIGGER_RUNS, FIX_BASELINE_RUNS)
+        FIX_TRIGGER_RUNS, FIX_BASELINE_RUNS, approved=network_ok)
     if not res.get("applied"):
         check = {"passed": False, "reason": f"patch does not apply: {res.get('error')}"}
     else:
@@ -461,7 +464,8 @@ def route_approval(state: InvestigationState) -> str:
 
 
 async def apply(state: InvestigationState, runtime: Runtime[Services]) -> dict:
-    res = await runtime.context.lab.apply_patch(state["fix"]["diff"])  # idempotent
+    # Only reachable after the human said "approve" (route_approval). Idempotent.
+    res = await runtime.context.lab.apply_patch(state["fix"]["diff"], approved=True)
     return {"applied": res}
 
 

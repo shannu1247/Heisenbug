@@ -102,3 +102,30 @@ def test_verify_patch_on_a_copy_never_touches_the_repo():
         baseline_runs=2)
     assert res["applied"] and res["trigger"]["failures"] == 0 and res["trigger"]["passes"] == 3
     assert victim.read_text() == before  # the real repo is unchanged
+
+
+# ---------------- testlab MCP server over the real engine (Phase 11) ----------------
+
+async def test_mcp_run_experiment_streams_progress_and_keeps_the_report():
+    from mcp import Client
+
+    from mcp_servers.testlab.lab import EngineLab
+    from mcp_servers.testlab.server import build_server
+
+    progress = []
+
+    async def on_progress(p, total, message):
+        progress.append((p, total, message))
+
+    async with Client(build_server(EngineLab(ZOO))) as c:
+        res = await c.call_tool("run_experiment", {
+            "target": "tests/order/test_cache_a_view.py::test_user_absent",
+            "preceding": ["tests/order/test_cache_b_login.py::test_login_sets_user"], "runs": 3},
+            progress_callback=on_progress)
+        assert not res.is_error and res.structured_content["failures"] == 3
+        assert [p[0] for p in progress] == [1, 2, 3] and progress[0][2] == "failed"
+        run_id = res.structured_content["run_id"]
+        full = (await c.read_resource(f"testlab://runs/{run_id}")).contents[0].text
+        assert '"failures":3' in full.replace(" ", "")
+        log = (await c.read_resource(f"testlab://runs/{run_id}/log")).contents[0].text
+        assert "repetition 0 (failed)" in log

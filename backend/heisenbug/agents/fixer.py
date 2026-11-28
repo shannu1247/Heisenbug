@@ -3,7 +3,7 @@
 The patch is never trusted: the Fix Verifier node runs it in the sandbox under the exact
 trigger (50 runs) and normally (20 runs). Only then a human is asked to approve it.
 
-Tools (Phase 11, via MCP): codeintel.read_source, codeintel.get_test_context.
+Tools (via MCP, see config/permissions.yaml): codeintel.read_source, codeintel.get_test_context.
 """
 
 from __future__ import annotations

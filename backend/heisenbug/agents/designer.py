@@ -1,7 +1,7 @@
 """Experiment Designer agent: turns hypotheses into concrete experiments.
 
-It gets the perturbation CATALOG (kind + JSON schema of params). In Phase 11 this catalog
-comes from the MCP tool `testlab.list_perturbations`, discovered at runtime.
+It gets the perturbation CATALOG (kind + JSON schema of params). The catalog comes from the
+MCP tool `testlab.list_perturbations`, discovered at runtime (McpLab.list_perturbations).
 
 Every planned experiment is checked by code before it is accepted:
   - the kind exists in the catalog and its params match that kind's JSON schema

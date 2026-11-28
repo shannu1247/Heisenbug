@@ -1,6 +1,6 @@
 """Code Forensics agent: reads the test and the code it uses, finds clues, writes hypotheses.
 
-Tools (Phase 11, via MCP): codeintel.get_test_context, codeintel.scan_nondeterminism,
+Tools (via MCP, see config/permissions.yaml): codeintel.get_test_context, codeintel.scan_nondeterminism,
 codeintel.find_shared_state, codeintel.read_source, codeintel.search_code.
 """
 

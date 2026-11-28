@@ -1,6 +1,7 @@
 """History agent: uses git history to find when the flakiness may have started.
 
-Tools (Phase 11, via the third-party MCP server mcp-server-git): git.git_log, git.git_show.
+Tools (via MCP): git.git_log, git.git_show from the third-party mcp-server-git (repo_path is
+bound by the host), and codeintel.log_for_path (git_log cannot filter by file).
 """
 
 from __future__ import annotations

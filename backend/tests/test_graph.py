@@ -36,7 +36,8 @@ class FakeLab:
     async def collect_tests(self):
         return list(self.known)
 
-    async def run_experiment(self, target, preceding, perturbations, runs):
+    async def run_experiment(self, target, preceding, perturbations, runs, *, approved=False):
+        self.approvals = [*getattr(self, 'approvals', []), approved]
         self.experiments.append({"preceding": preceding, "perturbations": perturbations})
         if self.lab_error_once:
             self.lab_error_once = False
@@ -56,13 +57,15 @@ class FakeLab:
         return {"polluters": [POLLUTER], "all_candidates_fail": True, "probes": [{}] * 3,
                 "runs_used": 9}
 
-    async def verify_patch(self, target, diff, preceding, perturbations, runs, baseline_runs):
+    async def verify_patch(self, target, diff, preceding, perturbations, runs, baseline_runs, *,
+                           approved=False):
         f = 0 if self.fix_passes else 5
         return {"applied": True, "runs_used": runs + baseline_runs,
                 "trigger": {"passes": runs - f, "failures": f, "errors": 0},
                 "baseline": {"passes": baseline_runs, "failures": 0, "errors": 0}}
 
-    async def apply_patch(self, diff):
+    async def apply_patch(self, diff, *, approved=False):
+        assert approved, "the graph must only apply a patch after approval"
         self.applied.append(diff)
         return {"applied": True, "already_applied": False, "changed_files": ["tests/a.py"]}
 

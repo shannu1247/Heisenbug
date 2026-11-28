@@ -467,8 +467,9 @@ Resource: `ci://tests/{nodeid}`.
 
 Only read tools are allowlisted (`git_log`, `git_show`, `git_status`, `git_diff`). Its write
 tools (`git_commit`, `git_reset`, …) are **discovered but denied** by the policy. That is a
-good demo of the permission layer. If its `git_log` cannot filter by path, a small
-`log_for_path` tool is added to `codeintel` (checked in Phase 11).
+good demo of the permission layer. Its `git_log` cannot filter by path (checked in Phase 11),
+so `codeintel` has a small `log_for_path` tool. `repo_path` is bound by the host: the LLM
+never chooses which repository git reads.
 
 ### 4.4 Permission policy (`config/permissions.yaml`)
 

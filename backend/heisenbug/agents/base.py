@@ -9,7 +9,8 @@ How one agent works (simple words):
      agent's output model (Pydantic). If they do not, the error goes back to the LLM.
   5. There is a hard step limit, so an agent can never loop forever.
 
-Tools come from a `ToolBox`. In Phase 11 the MCP client becomes a ToolBox; agents do not change.
+Tools come from a `ToolBox`. In production that is heisenbug.mcp.AgentToolBox (the MCP hub,
+filtered by the agent's permissions); tests use small fakes. Agents do not know the difference.
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ class ToolResult:
 
 
 class ToolBox(Protocol):
-    """Anything that can list tools and run them. (Phase 11: the MCP hub.)"""
+    """Anything that can list tools and run them (the MCP hub's AgentToolBox, or a fake)."""
 
     def specs(self) -> list[ToolSpec]: ...
 
