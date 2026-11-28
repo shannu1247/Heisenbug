@@ -115,7 +115,7 @@ python -m mcp_servers.testlab.server --repo flaky_zoo --port 8765 # testlab alon
 In the MCP path the Forensics agent **writes the hypotheses itself** from the code. The 5
 generic hypotheses are used only with `--offline`.
 
-## 8. Tests (145 without Docker + 10 with Docker)
+## 8. Tests (154 without Docker + 10 with Docker)
 
 | File | What it proves |
 |---|---|
@@ -123,13 +123,41 @@ generic hypotheses are used only with `--offline`.
 | `test_cihistory.py` | JUnit → node ids, Wilson interval, fingerprints, flaky vs broken, ingesting twice is a no-op, the inbox is confined |
 | `test_mcp_hub.py` | Discovery. Each refusal never reaches the server. Approval and bound arguments. Redaction. The real Forensics agent over real codeintel. Reconnect after a crash. Degradation. A late server is picked up. **The whole investigation through MCP**, ending with the approved fix written to a copy of the zoo |
 | `test_mcp_stack.py` | The real processes: 3 stdio servers + testlab over HTTP, git writes denied, approval enforced |
-| `test_testlab_docker.py` (+1) | Progress notifications and run resources from the real engine (needs Docker) |
+| `test_testlab_docker.py` (+1) | Progress notifications and run resources from the real engine |
+| `test_agents.py` (+5) | A malformed tool call is retried. An answer written as text is accepted only if it validates. The final answer in JSON mode |
+| `test_patching_polluter.py` (+3) | Bare `@@` hunks are placed by unique context. Ambiguous ones are refused. New files with `a/ b/` headers |
 
-## 9. Not done yet (honest list)
+## 9. Live run (Groq gpt-oss-120b + Docker), `order_cache`
 
-- **No live run with Groq + Docker in this phase.** Docker was not running. All MCP paths are
-  tested with real servers, but the sandbox side only with a fake engine (plus one Docker
-  test that has not run yet).
+```text
+INTAKE     50 tests collected in the sandbox
+FORENSICS  get_test_context -> find_shared_state -> read_source -> final answer
+           => H1 ORDER_POLLUTION (written by the agent, nobody told it)
+TRIAGE     baseline 0/30 fail
+SUPERVISOR find_polluter -> POLLUTER test_login_sets_user after 10 probes
+SUPERVISOR propose_fix
+FIX CHECK  FAILED: still fails 50/50          (attempt 1: the verifier caught a bad fix)
+FIX CHECK  FAILED: patch does not apply      (attempt 2: not a unified diff)
+FIX CHECK  PASSED: 0/50 with trigger, 0/20 normal
+RESULT     fixed  (230 sandbox runs, 33 LLM calls)
+```
+
+It took 5 live runs to get there. Each failure showed a real weakness, now fixed:
+
+| Live failure | Why | Fix |
+|---|---|---|
+| Forensics "LLM call failed: 400 tool_use_failed" | The model wrote its answer as markdown into a fake tool. Groq rejects that | A rejected generation is a *step*, not a crash. The model is told what went wrong and tries again |
+| The answer was there, but as text | The model wrote valid JSON as text, or as a call to a tool named `json` | `salvage_answer`: accept it **only if it validates** against the output schema |
+| Still out of steps | A big `submit_result` schema is hard for this model in tool mode | The last step (or after 2 malformed calls in a row) asks in **JSON mode** with all tool results. Same validation, with retries |
+| History "400 output_parse_failed" | Another Groq rejection code | Handled the same way |
+| Every fix failed | The Fixer wrote `@@` without line numbers and `--- a/new_file` for new files | The patcher places bare hunks by context (must match **exactly once**) and accepts new files. The prompt shows the format |
+| Run edited the real zoo | `--yes` approved `apply_patch` | `--yes` now rejects writing the fix unless `--apply` is given (the change was reverted) |
+
+## 10. Not done yet (honest list)
+
+- Only `order_cache` was run live. The other zoo cases are next (an evaluation phase).
+- The Fixer still invents arguments (`depth`, `line_end`) and reads folders with `read_source`.
+  Schema validation catches it, but it wastes steps.
 - **Start-up is slow on this machine**: about 5 s just to import `mcp` per process (the venv is
   on OneDrive). The connect timeout is 90 s.
 - `cihistory` has no CI data yet for the zoo. Triage does not call `flake_stats` (Forensics

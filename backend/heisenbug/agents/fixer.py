@@ -25,7 +25,17 @@ Good fixes remove the cause, for example: reset shared state in a fixture, injec
 the clock, use timezone-aware datetimes, seed or inject randomness, sort before comparing,
 wait for the real event instead of sleeping, use tmp_path / free ports, release resources.
 Never just retry, skip, or loosen the assertion so it always passes.
-If you cannot write a safe fix, set status "needs_evidence" and say what you need."""
+If you cannot write a safe fix, set status "needs_evidence" and say what you need.
+The diff must be a plain unified diff (NOT "*** Begin Patch"). Keep the change small: prefer
+editing an existing file. Example:
+--- a/tests/test_x.py
++++ b/tests/test_x.py
+@@ -1,3 +1,4 @@
+ from app import state
++state.CACHE.clear()
+ 
+ def test_x():
+To add a new file use "--- /dev/null" and "+++ b/path/new_file.py"."""
 
 _DIFF_PATH = re.compile(r"^(?:---|\+\+\+) (?:[ab]/)?(\S+)", re.MULTILINE)
 

@@ -93,13 +93,25 @@ async def test_unknown_tool_is_refused():
 
 
 async def test_step_limit_stops_endless_agent():
+    """Tool steps 1..max-1, then ONE final answer in JSON mode; garbage there -> incomplete."""
     tools = FakeTools()
-    p = Scripted([calls(("codeintel.read_source", {"path": "x.py"}))] * 3)
+    p = Scripted([calls(("codeintel.read_source", {"path": "x.py"}))] * 2 + ["not json"] * 3)
     from heisenbug.domain import HistoryReport
     run = await run_tool_agent(agent="a", llm=LLMGateway(p, ["m"]), system="s", user="u",
                                toolbox=tools, output_model=HistoryReport, max_steps=3)
-    assert run.status == "incomplete" and run.output is None and len(tools.ran) == 3
-    assert "LAST step" in p.sent[-1]["messages"][-1]["content"]
+    assert run.status == "incomplete" and run.output is None and len(tools.ran) == 2
+    assert run.steps[-1].tool == "(final answer, JSON mode)" and not run.steps[-1].ok
+
+
+async def test_final_answer_in_json_mode_sees_the_tool_results():
+    tools = FakeTools()
+    p = Scripted([calls(("codeintel.read_source", {"path": "x.py"})),
+                  json.dumps({"summary": "nothing suspicious"})])
+    from heisenbug.domain import HistoryReport
+    run = await run_tool_agent(agent="a", llm=LLMGateway(p, ["m"]), system="s", user="u",
+                               toolbox=tools, output_model=HistoryReport, max_steps=2)
+    assert run.status == "done" and run.output.summary == "nothing suspicious"
+    assert "def test(): ..." in p.sent[-1]["messages"][-1]["content"]  # the tool result
 
 
 async def test_big_tool_results_are_truncated():
@@ -227,3 +239,51 @@ def test_designer_rejects_repeating_a_past_experiment():
                               verdict="refuted", deterministic=False, reason="r")]
     again = plan({"hypothesis_id": "H1", "preceding": ["tests/b.py::p"], "runs": 30, "why": "w"})
     assert "already ran" in " ".join(designer.check_plan(d_input(past=past), again))
+
+
+async def test_a_malformed_tool_call_rejected_by_the_provider_is_retried():
+    """Groq 400 'tool_use_failed' (the model wrote prose as arguments) must not kill the agent."""
+    from heisenbug.agents.base import run_tool_agent
+    from heisenbug.llm import ChatResult, LLMGateway
+    from pydantic import BaseModel
+
+    class Out(BaseModel):
+        answer: str
+
+    llm = Scripted([ChatResult(content="", malformed="tool_use_failed: **Evidence** | ID |"),
+                    calls(("submit_result", {"answer": "ok"}))])
+    run = await run_tool_agent(agent="t", llm=LLMGateway(llm, ["m"]), system="s", user="u",
+                               toolbox=FakeTools(), output_model=Out)
+    assert run.status == "done" and run.output.answer == "ok"
+    assert run.invalid_tool_calls == 1 and run.steps[0].tool == "(malformed)"
+    assert "Do NOT write the answer as text" in llm.sent[1]["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize("generation", [
+    '{\n  "answer": "from text"\n}',
+    'Here it is: {"name": "json", "arguments": {"answer": "from text"}} done',
+    '{"name": "json", "arguments": "{\\"answer\\": \\"from text\\"}"}',
+])
+async def test_a_final_answer_written_as_text_is_salvaged_if_it_validates(generation):
+    from heisenbug.agents.base import run_tool_agent
+    from heisenbug.llm import ChatResult, LLMGateway
+    from pydantic import BaseModel
+
+    class Out(BaseModel):
+        answer: str
+
+    llm = Scripted([ChatResult(content="", malformed="model did not call a tool",
+                               malformed_output=generation)])
+    run = await run_tool_agent(agent="t", llm=LLMGateway(llm, ["m"]), system="s", user="u",
+                               toolbox=FakeTools(), output_model=Out)
+    assert run.status == "done" and run.output.answer == "from text"
+
+
+async def test_text_that_does_not_validate_is_not_accepted():
+    from heisenbug.agents.base import salvage_answer
+    from pydantic import BaseModel
+
+    class Out(BaseModel):
+        answer: str
+
+    assert salvage_answer('**Evidence** | {"wrong": 1}', Out) is None

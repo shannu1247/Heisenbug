@@ -79,14 +79,30 @@ async def run_tool_agent[T: BaseModel](*, agent: str, llm: LLMGateway, system: s
     messages: list[dict] = [{"role": "system", "content": system},
                             {"role": "user", "content": user}]
     run: AgentRun[T] = AgentRun(agent=agent, output=None, status="incomplete")
+    malformed_in_a_row = 0
 
     for step_no in range(1, max_steps + 1):
-        last_step = step_no == max_steps
-        if last_step:
-            messages.append({"role": "user", "content": "This is your LAST step: call "
-                             f"{SUBMIT} now with your best answer."})
+        if step_no == max_steps or malformed_in_a_row >= 2:
+            return await _finalize(llm, agent, system, user, messages, output_model, run,
+                                   step_no, on_step)
         result = await llm.chat(agent=agent, messages=messages, tools=specs,
                                 tool_choice="required")
+        malformed_in_a_row = malformed_in_a_row + 1 if result.malformed else 0
+        if result.malformed:
+            run.invalid_tool_calls += 1
+            salvaged = salvage_answer(result.malformed_output, output_model)
+            run.steps.append(AgentStep(step_no, "(malformed)", {}, salvaged is not None,
+                                       result.malformed[:300]))
+            if salvaged is not None:
+                # The model wrote its final answer as text instead of calling submit_result.
+                # It passed the SAME schema validation a real submit would, so accept it.
+                run.output, run.status = salvaged, "done"
+                return run
+            messages.append({"role": "user", "content": (
+                f"Your last reply was rejected: {result.malformed[:150]}. Do NOT write the "
+                f"answer as text. Call the tool named {SUBMIT} with JSON arguments matching "
+                "its schema (no markdown, no tables), or call one other tool.")})
+            continue
         if not result.tool_calls:
             messages.append({"role": "user", "content": f"You must call a tool (or {SUBMIT})."})
             continue
@@ -108,6 +124,58 @@ async def run_tool_agent[T: BaseModel](*, agent: str, llm: LLMGateway, system: s
                 run.status = "done"
                 return run
     return run
+
+
+async def _finalize[T: BaseModel](llm: LLMGateway, agent: str, system: str, user: str,
+                                  messages: list[dict], output_model: type[T], run: AgentRun[T],
+                                  step_no: int, on_step) -> AgentRun[T]:
+    """The final answer in JSON mode (validated, with retries) instead of a tool call.
+
+    Used on the last step, or after 2 malformed tool calls in a row: some models handle a big
+    `submit_result` tool schema badly but produce valid JSON reliably in JSON mode."""
+    results = [m["content"] for m in messages if m["role"] == "tool"]
+    seen = "\n\n".join(f"[{i}] {r[:1500]}" for i, r in enumerate(results, 1))[-6000:]
+    final_user = (f"{user}\n\nWhat your tool calls returned:\n{seen or '(no tool results)'}"
+                  "\n\nGive your final answer now.")
+    try:
+        run.output = await llm.structured(agent=agent, system=system, user=final_user,
+                                          schema=output_model)
+        run.status, ok, preview = "done", True, "accepted"
+    except LLMError as e:
+        ok, preview = False, str(e)[:300]
+    step = AgentStep(step_no, "(final answer, JSON mode)", {}, ok, preview)
+    run.steps.append(step)
+    if on_step:
+        on_step(agent, step)
+    return run
+
+
+def salvage_answer[T: BaseModel](text: str, output_model: type[T]) -> T | None:
+    """Find a JSON object in rejected model output that validates as the final answer.
+
+    Handles  {"name": "json", "arguments": {...}}  and a bare  {...}  (also inside prose)."""
+    if not text or "{" not in text:
+        return None
+    decoder = json.JSONDecoder()
+    candidates: list[Any] = []
+    i = text.find("{")
+    while i != -1 and len(candidates) < 20:
+        try:
+            obj, _ = decoder.raw_decode(text, i)
+            candidates.append(obj)
+            if isinstance(obj, dict) and isinstance(obj.get("arguments"), (dict, str)):
+                args = obj["arguments"]
+                candidates.append(json.loads(args) if isinstance(args, str) else args)
+        except ValueError:
+            pass
+        i = text.find("{", i + 1)
+    for obj in reversed(candidates):  # the outermost/last complete answer wins
+        if isinstance(obj, dict):
+            try:
+                return output_model.model_validate(obj)
+            except ValidationError:
+                continue
+    return None
 
 
 async def _handle_call[T: BaseModel](name: str, args: dict, tools: dict[str, ToolSpec], toolbox: ToolBox,

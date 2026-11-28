@@ -22,7 +22,9 @@ class FilePatch:
     old_path: str | None  # None = new file
     new_path: str | None  # None = deleted file
     hunks: list[list[str]] = field(default_factory=list)  # lines starting with ' ', '-', '+'
-    starts: list[int] = field(default_factory=list)       # 1-based old start line per hunk
+    # 1-based old start line per hunk; None = a bare "@@" header (LLMs often omit the
+    # numbers): the hunk is then placed by its context lines, which must match exactly once.
+    starts: list[int | None] = field(default_factory=list)
 
 
 def _clean(path: str) -> str | None:
@@ -47,7 +49,7 @@ def parse(diff: str) -> list[FilePatch]:
             i += 2
             continue
         m = HUNK.match(lines[i])
-        if m:
+        if m or lines[i].startswith("@@"):
             if not files:
                 raise PatchError("hunk before any file header")
             hunk: list[str] = []
@@ -62,7 +64,7 @@ def parse(diff: str) -> list[FilePatch]:
                 hunk.append(line)
                 i += 1
             files[-1].hunks.append(hunk)
-            files[-1].starts.append(int(m.group(1)))
+            files[-1].starts.append(int(m.group(1)) if m else None)
             continue
         i += 1
     if not files or not any(f.hunks for f in files):
@@ -76,6 +78,9 @@ def _apply_hunks(original: list[str], fp: FilePatch) -> list[str]:
     for start, hunk in zip(fp.starts, fp.hunks, strict=True):
         old = [h[1:] for h in hunk if h[0] in " -"]
         new = [h[1:] for h in hunk if h[0] in " +"]
+        if start is None:
+            out, pos, shift = _place_by_context(out, pos, shift, old, new, fp)
+            continue
         want = max(start - 1 + shift, 0)
         # exact position first, then search nearby (files may have moved a little)
         for offset in sorted(range(-50, 51), key=abs):
@@ -88,6 +93,23 @@ def _apply_hunks(original: list[str], fp: FilePatch) -> list[str]:
         else:
             raise PatchError(f"{fp.new_path or fp.old_path}: hunk at line {start} does not match")
     return out
+
+
+def _place_by_context(out: list[str], pos: int, shift: int, old: list[str], new: list[str],
+                      fp: FilePatch) -> tuple[list[str], int, int]:
+    name = fp.new_path or fp.old_path
+    if not old:  # pure addition without a line number: only safe into an empty/new file
+        if out:
+            raise PatchError(f"{name}: a hunk that only adds lines needs line numbers "
+                             "(@@ -l,n +l,n @@) or context lines")
+        return new, len(new), shift + len(new)
+    hits = [at for at in range(pos, len(out) - len(old) + 1) if out[at:at + len(old)] == old]
+    if len(hits) != 1:
+        raise PatchError(f"{name}: hunk context matches {len(hits)} places (need exactly 1); "
+                         "add line numbers or more context")
+    at = hits[0]
+    out = out[:at] + new + out[at + len(old):]
+    return out, at + len(new), shift + len(new) - len(old)
 
 
 def apply(root: Path, diff: str, *, reverse: bool = False, dry_run: bool = False) -> list[str]:
@@ -107,6 +129,8 @@ def apply(root: Path, diff: str, *, reverse: bool = False, dry_run: bool = False
             if target.exists():
                 raise PatchError(f"{rel}: file already exists")
             original = []
+        elif not target.exists() and all(h[0] == "+" for hunk in fp.hunks for h in hunk):
+            original = []  # "--- a/new.py" for a file that does not exist yet: a new file
         else:
             if not target.exists():
                 raise PatchError(f"{rel}: file not found")

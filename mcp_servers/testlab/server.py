@@ -132,12 +132,13 @@ def build_server(lab: EngineLab) -> MCPServer:
 
     @mcp.resource("testlab://runs/{run_id}/log", mime_type="text/plain")
     def run_log(run_id: str) -> str:
-        """The log tails of a run's failed/errored repetitions."""
+        """The failure messages / log tails of a run's failed and errored repetitions."""
         r = reports.get(run_id)
         if r is None:
             raise ToolError(f"unknown or expired run_id {run_id!r}")
-        parts = [f"--- repetition {x.run} ({x.outcome})\n{x.log_tail}" for x in r.runs
-                 if x.outcome in ("failed", "error") and x.log_tail]
+        # failed runs carry the assertion `message`; errored runs (crash/timeout) a `log_tail`
+        parts = [f"--- repetition {x.run} ({x.outcome})\n{x.log_tail or x.message}"
+                 for x in r.runs if x.outcome in ("failed", "error") and (x.log_tail or x.message)]
         return ("\n".join(parts) or "no failures logged")[-20_000:]
 
     return mcp

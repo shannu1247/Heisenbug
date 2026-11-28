@@ -26,7 +26,9 @@ Then call submit_result with:
 - hypotheses: 1-5 possible root causes. Ids H1, H2, ... Each has a category from
   {[c.value for c in RootCause]}, a one-sentence statement, the evidence ids that support it,
   and a prior (0-1, how likely you think it is). Different hypotheses = different categories.
-Be efficient: usually 2-4 tool calls are enough."""
+Be efficient: usually 2-4 tool calls are enough. Start with codeintel__get_test_context (test
+source, fixtures, called code and clues). If the test reads shared/global state or env vars,
+call codeintel__find_shared_state: it names the other tests that write that state."""
 
 
 class ForensicsInput(BaseModel):

@@ -79,6 +79,16 @@ class GroqProvider:
             r = await self._client.chat.completions.create(**kwargs)
         except groq.RateLimitError as e:
             raise RateLimited(str(e)[:200]) from e
+        except groq.BadRequestError as e:
+            if "tool_use_failed" not in str(e) and "output_parse_failed" not in str(e):
+                raise
+            # The MODEL produced a broken tool call (e.g. prose as arguments). Report it back
+            # instead of failing, so the agent loop can let the model correct itself.
+            body = getattr(e, "body", None)
+            err = body.get("error", body) if isinstance(body, dict) else {}
+            return ChatResult(content="", model=model,
+                              malformed=str(err.get("message") or e)[:300],
+                              malformed_output=str(err.get("failed_generation") or "")[:12000])
         msg = r.choices[0].message
         calls = []
         for c in msg.tool_calls or []:

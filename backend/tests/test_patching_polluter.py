@@ -54,6 +54,32 @@ def test_dry_run_writes_nothing(repo):
     assert (repo / "pkg/mod.py").read_text() == before
 
 
+
+def test_bare_hunk_header_is_placed_by_unique_context(repo):
+    """LLMs often write '@@' without line numbers."""
+    diff = ("--- a/pkg/mod.py\n+++ b/pkg/mod.py\n@@\n def login(u):\n"
+            "-    CACHE[\"user\"] = u\n+    CACHE[\"user\"] = u.strip()\n")
+    assert patching.apply(repo, diff) == ["pkg/mod.py"]
+    assert "u.strip()" in (repo / "pkg" / "mod.py").read_text()
+    assert patching.is_applied(repo, diff)
+
+
+def test_bare_hunk_with_ambiguous_context_is_refused(repo):
+    (repo / "pkg" / "twice.py").write_text("x = 1\nx = 1\n")
+    diff = "--- a/pkg/twice.py\n+++ b/pkg/twice.py\n@@\n-x = 1\n+x = 2\n"
+    with pytest.raises(patching.PatchError, match="matches 2 places"):
+        patching.apply(repo, diff)
+    add_only = "--- a/pkg/mod.py\n+++ b/pkg/mod.py\n@@\n+import os\n"
+    with pytest.raises(patching.PatchError, match="needs line numbers"):
+        patching.apply(repo, add_only)
+
+
+def test_new_file_written_with_a_slash_b_headers(repo):
+    diff = "--- a/tests/conftest.py\n+++ b/tests/conftest.py\n@@\n+import pytest\n+X = 1\n"
+    assert patching.apply(repo, diff) == ["tests/conftest.py"]
+    assert (repo / "tests" / "conftest.py").read_text() == "import pytest\nX = 1\n"
+
+
 def test_polluter_search_finds_single_polluter_quickly():
     candidates = [f"t{i}" for i in range(40)]
 

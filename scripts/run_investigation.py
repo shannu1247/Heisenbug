@@ -11,6 +11,8 @@ The Forensics agent reads the code and writes the hypotheses; nobody tells it th
 Usage:
   python scripts/run_investigation.py --case order_cache
   python scripts/run_investigation.py --case tz_epoch_format --yes        # auto-approve gates
+                                                                          # (but NOT apply_patch)
+  python scripts/run_investigation.py --case order_cache --yes --apply   # also write the fix
   python scripts/run_investigation.py --resume <thread_id>                # continue after a crash
   python scripts/run_investigation.py --case order_cache --offline
 """
@@ -96,11 +98,14 @@ def show_event(ev: dict) -> None:
         print(f"  TRIAGE     baseline {ev['failures']}/{ev['runs']} fail")
     elif t == "tests_collected":
         print(f"  INTAKE     {ev['count']} tests collected in the sandbox")
+    elif t == "fix_verified":
+        verdict = "PASSED" if ev["passed"] else "FAILED"
+        print(f"  FIX CHECK  {verdict}: {ev['reason']}")
     elif t == "polluter_search":
         print(f"  POLLUTER   {ev['polluters']} after {len(ev['probes'])} probes")
 
 
-async def drive(graph, first_input, cfg, svc, auto: str | None) -> dict:
+async def drive(graph, first_input, cfg, svc, auto: str | None, allow_apply: bool) -> dict:
     payload = first_input
     while True:
         async for mode, chunk in graph.astream(payload, cfg, context=svc,
@@ -114,6 +119,9 @@ async def drive(graph, first_input, cfg, svc, auto: str | None) -> dict:
         print(f"\n  ⏸  HUMAN APPROVAL NEEDED: {ask['kind']}")
         print("     " + json.dumps({k: v for k, v in ask.items() if k != "kind"})[:600])
         answer = auto or input("     approve or reject? ").strip().lower()
+        if auto and ask["kind"] == "apply_patch" and not allow_apply:
+            answer = "reject"  # --yes never edits the repository (the zoo is the benchmark)
+            print("     (auto mode without --apply: the verified fix is NOT written)")
         print(f"     -> {answer}\n")
         payload = Command(resume={"decision": "approve" if answer.startswith("a") else "reject"})
 
@@ -124,7 +132,10 @@ async def main() -> None:
     ap.add_argument("--case", default="order_cache")
     ap.add_argument("--resume", default=None)
     ap.add_argument("--budget", type=int, default=300)
-    ap.add_argument("--yes", action="store_true", help="auto-approve every gate")
+    ap.add_argument("--yes", action="store_true",
+                    help="auto-approve the network and budget gates")
+    ap.add_argument("--apply", action="store_true",
+                    help="with --yes: also approve writing the verified fix into the repository")
     ap.add_argument("--offline", action="store_true",
                     help="no MCP: in-process sandbox and generic hypotheses (Phase 10 path)")
     args = ap.parse_args()
@@ -169,7 +180,8 @@ async def run(args, svc: Services) -> None:
                   f"(answer key: {case['category']} — hidden from the agents)\n")
         cfg = {"configurable": {"thread_id": thread}}
         try:
-            final = await drive(graph, first, cfg, svc, "approve" if args.yes else None)
+            final = await drive(graph, first, cfg, svc, "approve" if args.yes else None,
+                                args.apply)
         except LabError as e:
             print(f"\nSANDBOX UNAVAILABLE after retries: {e}\n"
                   "Is Docker running? The investigation was checkpointed; fix the sandbox and "
@@ -189,6 +201,8 @@ async def run(args, svc: Services) -> None:
           f"iterations: {rep['iterations']}")
     for note in final.get("notes", []):
         print(f"  note: {note}")
+    for i, why in enumerate(final.get("fix_failures") or [], 1):
+        print(f"  fix attempt {i} failed: {why[:300]}")
 
 
 if __name__ == "__main__":

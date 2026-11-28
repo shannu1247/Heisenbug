@@ -30,6 +30,10 @@ class ChatResult:
     model: str = ""
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    # The provider rejected the model's own output as an invalid tool call (Groq 400
+    # "tool_use_failed"). Not a crash: the agent loop asks the model to try again.
+    malformed: str | None = None
+    malformed_output: str = ""  # what the model actually generated (may hold a usable answer)
 
 
 @dataclass
