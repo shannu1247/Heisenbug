@@ -121,8 +121,25 @@ def one_run(index: int, spec: dict, run: dict) -> dict:
     return rec
 
 
+def collect(spec: dict) -> None:
+    """List test node ids. Runs INSIDE the box: collecting imports the repo's code."""
+    repo = WORK / "collect"
+    shutil.copytree(SRC, repo, ignore=IGNORE)
+    proc = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q",
+                           "-p", "no:cacheprovider", "--rootdir", str(repo),
+                           *[str(repo / s) for s in spec.get("paths", [])]],
+                          check=False, cwd=repo, capture_output=True, text=True, timeout=300)
+    ids = [line.strip() for line in proc.stdout.splitlines() if "::" in line]
+    emit({"collected": ids, "exit_code": proc.returncode,
+          "log_tail": "" if ids else (proc.stdout + proc.stderr)[-1500:]})
+
+
 def main() -> None:
     spec = json.loads(os.environ["HB_SPEC"])
+    if spec.get("mode") == "collect":
+        collect(spec)
+        emit({"done": True})
+        return
     for i, run in enumerate(spec["runs"]):
         emit(one_run(i, spec, run))
     emit({"done": True})

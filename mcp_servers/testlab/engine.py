@@ -138,46 +138,20 @@ def run_experiment(repo: Path, spec: ExperimentSpec, *, config: SandboxConfig | 
     client = docker_client or docker.from_env()
     run_id = "run_" + uuid.uuid4().hex[:10]
     cpus = plan.cpus or config.cpus
-    container = client.containers.run(
-        config.image,
-        environment={"HB_SPEC": json.dumps(driver_spec)},
-        mounts=[Mount(target="/src", source=str(repo), type="bind", read_only=True)],
-        network_mode="bridge" if plan.network else "none",
-        mem_limit=config.memory,
-        nano_cpus=int(cpus * 1e9),
-        pids_limit=config.pids_limit,
-        cap_drop=["ALL"],
-        security_opt=["no-new-privileges"],
-        labels={"app": "heisenbug", "run_id": run_id},
-        detach=True,
-    )
-    # Hard stop for the whole experiment, even if the driver hangs.
-    total_timeout = spec.runs * spec.run_timeout_s + 60
-    killer = threading.Timer(total_timeout, lambda: container.kill())
-    killer.start()
-
     t0 = time.monotonic()
     records: list[RunRecord] = []
-    buffer = b""
-    try:
-        for chunk in container.logs(stream=True, follow=True):
-            buffer += chunk
-            while b"\n" in buffer:
-                line, buffer = buffer.split(b"\n", 1)
-                text = line.decode("utf-8", "replace")
-                if not text.startswith("HB:"):
-                    continue
-                raw = json.loads(text[3:])
-                if raw.get("done"):
-                    continue
-                rec = _to_record(raw, spec.target)
-                records.append(rec)
-                if on_progress:
-                    on_progress(len(records), spec.runs, rec)
-        container.wait(timeout=30)
-    finally:
-        killer.cancel()
-        container.remove(force=True)
+
+    def on_line(raw: dict) -> None:
+        if "run" not in raw:
+            return
+        rec = _to_record(raw, spec.target)
+        records.append(rec)
+        if on_progress:
+            on_progress(len(records), spec.runs, rec)
+
+    _run_container(client, config, repo, driver_spec, run_id=run_id, cpus=cpus,
+                   network=plan.network, timeout_s=spec.runs * spec.run_timeout_s + 60,
+                   on_line=on_line)
 
     # Repetitions that never reported (container killed) count as errors.
     for i in range(len(records), spec.runs):
@@ -195,5 +169,62 @@ def run_experiment(repo: Path, spec: ExperimentSpec, *, config: SandboxConfig | 
     )
 
 
+def _run_container(client: docker.DockerClient, config: SandboxConfig, repo: Path, driver_spec: dict,
+                   *, run_id: str, cpus: float, network: bool, timeout_s: float,
+                   on_line: Callable[[dict], None]) -> None:
+    """Start one locked-down container, feed every `HB:` line to `on_line`, always clean up."""
+    container = client.containers.run(
+        config.image,
+        environment={"HB_SPEC": json.dumps(driver_spec)},
+        mounts=[Mount(target="/src", source=str(repo), type="bind", read_only=True)],
+        network_mode="bridge" if network else "none",
+        mem_limit=config.memory,
+        nano_cpus=int(cpus * 1e9),
+        pids_limit=config.pids_limit,
+        cap_drop=["ALL"],
+        security_opt=["no-new-privileges"],
+        labels={"app": "heisenbug", "run_id": run_id},
+        detach=True,
+    )
+    killer = threading.Timer(timeout_s, lambda: container.kill())  # hard stop, even if hung
+    killer.start()
+    buffer = b""
+    try:
+        for chunk in container.logs(stream=True, follow=True):
+            buffer += chunk
+            while b"\n" in buffer:
+                line, buffer = buffer.split(b"\n", 1)
+                text = line.decode("utf-8", "replace")
+                if text.startswith("HB:"):
+                    raw = json.loads(text[3:])
+                    if not raw.get("done"):
+                        on_line(raw)
+        container.wait(timeout=30)
+    finally:
+        killer.cancel()
+        container.remove(force=True)
+
+
+def collect_tests(repo: Path, paths: list[str] | None = None, *,
+                  config: SandboxConfig | None = None,
+                  docker_client: docker.DockerClient | None = None) -> list[str]:
+    """`pytest --collect-only` inside the sandbox (collecting imports the repo's code)."""
+    config = config or SandboxConfig.from_env()
+    repo = repo.resolve()
+    for p in paths or []:
+        if p.startswith("/") or ".." in p.split("/"):
+            raise ValueError(f"path must stay inside the repository: {p!r}")
+    found: dict = {}
+    _run_container(docker_client or docker.from_env(), config, repo,
+                   {"mode": "collect", "paths": paths or []},
+                   run_id="collect_" + uuid.uuid4().hex[:8], cpus=config.cpus, network=False,
+                   timeout_s=360, on_line=found.update)
+    if "collected" not in found:
+        raise RuntimeError("test collection produced no result")
+    if not found["collected"]:
+        raise RuntimeError("no tests collected: " + found.get("log_tail", "")[-500:])
+    return found["collected"]
+
+
 __all__ = ["ExperimentReport", "ExperimentSpec", "PerturbationError", "RunRecord",
-           "SandboxConfig", "run_experiment"]
+           "SandboxConfig", "collect_tests", "run_experiment"]

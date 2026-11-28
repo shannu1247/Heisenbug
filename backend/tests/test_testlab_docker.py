@@ -64,3 +64,41 @@ def test_progress_callback_is_called_once_per_run():
     run_experiment(ZOO, ExperimentSpec(target="tests/controls/test_stable.py::test_sorted_set", runs=3),
                    on_progress=lambda i, n, rec: seen.append((i, n, rec.outcome)))
     assert seen == [(1, 3, "passed"), (2, 3, "passed"), (3, 3, "passed")]
+
+
+# ---------------- EngineLab (Phase 10) ----------------
+
+def test_collect_tests_inside_sandbox():
+    from mcp_servers.testlab.lab import EngineLab
+
+    ids = EngineLab(ZOO).collect_tests()
+    assert "tests/order/test_cache_a_view.py::test_user_absent" in ids
+    assert len(ids) >= 50
+
+
+def test_find_polluter_by_halving():
+    from mcp_servers.testlab.lab import EngineLab
+
+    lab = EngineLab(ZOO)
+    candidates = [t for t in lab.collect_tests(["tests/order"])
+                  if t != "tests/order/test_cache_a_view.py::test_user_absent"]
+    res = lab.find_polluter("tests/order/test_cache_a_view.py::test_user_absent", candidates,
+                            runs_per_probe=2)
+    assert res["polluters"] == ["tests/order/test_cache_b_login.py::test_login_sets_user"]
+    assert len(res["probes"]) < len(candidates)
+
+
+def test_verify_patch_on_a_copy_never_touches_the_repo():
+    from mcp_servers.testlab.lab import EngineLab
+
+    victim = ZOO / "tests/order/test_cache_a_view.py"
+    before = victim.read_text()
+    fix = ("--- a/tests/order/test_cache_a_view.py\n+++ b/tests/order/test_cache_a_view.py\n"
+           "@@ -1,5 +1,6 @@\n from zoo import state\n \n \n def test_user_absent():\n"
+           "+    state.CACHE.clear()\n     assert \"user\" not in state.CACHE\n")
+    res = EngineLab(ZOO).verify_patch(
+        "tests/order/test_cache_a_view.py::test_user_absent", fix,
+        preceding=["tests/order/test_cache_b_login.py::test_login_sets_user"], runs=3,
+        baseline_runs=2)
+    assert res["applied"] and res["trigger"]["failures"] == 0 and res["trigger"]["passes"] == 3
+    assert victim.read_text() == before  # the real repo is unchanged
