@@ -1,0 +1,99 @@
+{
+  "cases": 3,
+  "errors": 0,
+  "verdicts": {
+    "correct": 2,
+    "true_negative": 1
+  },
+  "diagnosis_accuracy": {
+    "k": 2,
+    "n": 2,
+    "rate": 1.0,
+    "wilson_95": [
+      0.342,
+      1.0
+    ]
+  },
+  "wrong_diagnoses": 0,
+  "control_true_negative": {
+    "k": 1,
+    "n": 1,
+    "rate": 1.0,
+    "wilson_95": [
+      0.207,
+      1.0
+    ]
+  },
+  "hypothesis_recall": {
+    "k": 2,
+    "n": 2,
+    "rate": 1.0,
+    "wilson_95": [
+      0.342,
+      1.0
+    ]
+  },
+  "reproduced": {
+    "k": 2,
+    "n": 2,
+    "rate": 1.0,
+    "wilson_95": [
+      0.342,
+      1.0
+    ]
+  },
+  "deterministic_repro": {
+    "k": 2,
+    "n": 2,
+    "rate": 1.0,
+    "wilson_95": [
+      0.342,
+      1.0
+    ]
+  },
+  "polluter_correct": {
+    "k": 1,
+    "n": 1,
+    "rate": 1.0,
+    "wilson_95": [
+      0.207,
+      1.0
+    ]
+  },
+  "fix_verified": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "wilson_95": [
+      0.0,
+      1.0
+    ]
+  },
+  "llm_degraded_cases": 0,
+  "cost": {
+    "llm_calls": 22,
+    "sandbox_runs": 180,
+    "minutes": 3.6,
+    "llm_calls_per_case": 7.3
+  },
+  "by_category": {
+    "NONE": {
+      "n": 1,
+      "good": 1,
+      "recall": 0,
+      "reproduced": 0
+    },
+    "ORDER_POLLUTION": {
+      "n": 1,
+      "good": 1,
+      "recall": 1,
+      "reproduced": 1
+    },
+    "TIMEZONE_LOCALE": {
+      "n": 1,
+      "good": 1,
+      "recall": 1,
+      "reproduced": 1
+    }
+  }
+}

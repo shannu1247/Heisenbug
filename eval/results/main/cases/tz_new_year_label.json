@@ -1,0 +1,190 @@
+{
+ "score": {
+  "case_id": "tz_new_year_label",
+  "expected": "TIMEZONE_LOCALE",
+  "verdict": "error",
+  "outcome": "error",
+  "confirmed": [],
+  "proposed": [],
+  "hypothesis_recall": null,
+  "reproduced": null,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 0,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 0,
+  "iterations": 0,
+  "duration_s": 35.5,
+  "error": "ValueError: env: TZ cannot be set here (use its own perturbation)",
+  "notes": [],
+  "good": false
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": null,
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/tz/test_timezone.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/tz/test_timezone.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/tz/test_timezone.py::test_new_year_day_label"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/tz/test_timezone.py::test_new_year_day_label\",\"file\":\"tests/tz/test_timezone.py\",\"line\":14,\"source\":\"  14  def test_new_year_day_label():  # 2026-01-01T00:00Z, assumes UTC\\n  15      assert fmt.day_label(1767225600) == \\\"2026-01-01\\\"\",\"fixtures\":[],\"repo_imports\":{\"fmt\":\"zoo.fmt\"},\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/tz/test_timezone.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tz"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tz\",\"commits\":[],\"note\":\"No commits touch this path (new or untracked file).\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1",
+    "H2"
+   ],
+   "rationale": "Both hypotheses are open and plausible; testing them can quickly confirm if timezone handling or environment TZ changes cause the flakiness.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "If the test uses local timezone instead of UTC, setting an extreme TZ and freezing the clock near New Year's midnight should cause the label to differ.",
+     "perturbations": [
+      {
+       "kind": "timezone",
+       "params": {
+        "tz": "Pacific/Kiritimati"
+       }
+      },
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-12-31T23:59:59Z",
+        "tick": false
+       }
+      }
+     ],
+     "needs_approval": false
+    },
+    {
+     "id": "X12",
+     "hypothesis_id": "H2",
+     "preceding": [],
+     "runs": 30,
+     "why": "Changing TZ via environment variable between runs and freezing at a boundary time tests whether the test is sensitive to dynamic TZ changes.",
+     "perturbations": [
+      {
+       "kind": "env",
+       "params": {
+        "set": {
+         "TZ": "America/New_York"
+        }
+       }
+      },
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-12-31T23:59:59Z",
+        "tick": false
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_started",
+   "id": "X12",
+   "hypothesis_id": "H2",
+   "runs": 30
+  }
+ ]
+}

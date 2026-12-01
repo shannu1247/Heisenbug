@@ -1,0 +1,159 @@
+{
+ "score": {
+  "case_id": "time_weekend_price",
+  "expected": "TIME",
+  "verdict": "missed",
+  "outcome": "broken_not_flaky",
+  "confirmed": [],
+  "proposed": [
+   "TIME"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": false,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 10,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 30,
+  "iterations": 0,
+  "duration_s": 25.2,
+  "error": null,
+  "notes": [
+   "Baseline: 30/30 failures normally."
+  ],
+  "good": false
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "broken_not_flaky",
+  "summary": "The test fails (almost) every time: it is broken, not flaky.",
+  "root_causes": [],
+  "refuted": [],
+  "inconclusive": [
+   "H1"
+  ],
+  "reproduction": null,
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file tests/time/test_clock.py was last modified in commit a9cfedb (Phase 8) on 2026-11-26. No other recent commits were found affecting this test or its related code, so the flakiness likely originates from changes introduced in that commit.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 30,
+  "llm_calls": 10,
+  "iterations": 0
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/time/test_clock.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/time/test_clock.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/time/test_clock.py::test_standard_price"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/time/test_clock.py::test_standard_price\",\"file\":\"tests/time/test_clock.py\",\"line\":19,\"source\":\"  19  def test_standard_price():  # wrong on weekends\\n  20      assert clock.price(100) == 100\",\"fixtures\":[],\"repo_imports\":{\"clock\":\"zoo.clock\"},\"calls\":[{\"function\":\"zoo.clock.price\",\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "src/zoo/clock.py",
+      "id": "E1",
+      "line": 22,
+      "snippet": "weekend = datetime.now().weekday() >= 5",
+      "why": "Uses current local weekday, causing different result on weekends vs weekdays"
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "TIME",
+      "evidence_ids": [
+       "E1"
+      ],
+      "id": "H1",
+      "prior": 0.9,
+      "statement": "The test outcome depends on the current day of week, failing on weekends"
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/time/test_clock.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/time/__init__.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 30,
+   "runs": 30,
+   "errors": 0
+  }
+ ]
+}

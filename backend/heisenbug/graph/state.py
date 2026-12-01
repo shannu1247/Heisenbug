@@ -39,6 +39,9 @@ class InvestigationRequest(BaseModel):
     # Optional: the user's own suspicions (also used when no code tools are connected).
     initial_hypotheses: list[Hypothesis] = Field(default_factory=list, max_length=5)
     ci_failure_messages: list[str] = Field(default_factory=list, max_length=3)
+    # False = stop once the root cause is confirmed (no fix proposal/verification). The
+    # evaluation uses this to fit the LLM's daily request limit.
+    propose_fix: bool = True
 
 
 class InvestigationState(TypedDict, total=False):

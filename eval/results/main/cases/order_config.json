@@ -1,0 +1,291 @@
+{
+ "score": {
+  "case_id": "order_config",
+  "expected": "ORDER_POLLUTION",
+  "verdict": "correct",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "ORDER_POLLUTION"
+  ],
+  "proposed": [
+   "ORDER_POLLUTION"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": true,
+  "polluter_correct": true,
+  "fix_verified": null,
+  "llm_calls": 22,
+  "llm_failures": 1,
+  "llm_degraded": true,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 84.2,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "ORDER_POLLUTION",
+    "statement": "A previous test modifies the global SETTINGS['debug'] flag and does not reset it, causing this test to see True instead of False.",
+    "evidence_ids": [
+     "E1",
+     "E2",
+     "E3"
+    ],
+    "prior": 0.85,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [
+    "tests/order/test_config.py::test_enable_debug"
+   ],
+   "perturbations": [],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "assert True is False"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file tests/order/test_config.py was last modified in commit a9cfedb (Phase 8). No other commits directly touched this file. Recent commits (9a1ebd5, 610f55b, f271392) may have changed related code, but without further file analysis they are less likely. The most probable cause of flakiness is the change introduced in a9cfedb.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 60,
+  "llm_calls": 22,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/order/test_config.py::test_default_not_debug"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/order/test_config.py::test_default_not_debug\",\"file\":\"tests/order/test_config.py\",\"line\":4,\"source\":\"   4  def test_default_not_debug():\\n   5      assert state.SETTINGS[\\\"debug\\\"] is False\",\"fixtures\":[],\"repo_imports\":{\"state\":\"zoo.state\"},\"calls\":[],\"state_read\":[\"zoo.state.SETTI"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/order/test_config.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/order/test_config.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "end": 200,
+    "path": "zoo/state.py",
+    "start": 1
+   },
+   "ok": false,
+   "preview": "ERROR: file not found: 'zoo/state.py'"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "codeintel.search_code",
+   "arguments": {
+    "path": "",
+    "pattern": "class SETTINGS"
+   },
+   "ok": true,
+   "preview": "{\"matches\":[],\"truncated\":false,\"files_searched\":30}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 4,
+   "tool": "codeintel.search_code",
+   "arguments": {
+    "path": "",
+    "pattern": "SETTINGS"
+   },
+   "ok": true,
+   "preview": "{\"matches\":[{\"file\":\"src/zoo/state.py\",\"line\":5,\"text\":\"SETTINGS = {\\\"debug\\\": False}\"},{\"file\":\"tests/order/test_config.py\",\"line\":5,\"text\":\"assert state.SETTINGS[\\\"debug\\\"] is False\"},{\"file\":\"tests/order/test_config.py\",\"line\":9,\"text\":\"state.SETTINGS[\\\"debug\\\"] = True\"},{\"file\":\"tests/order/test"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/order/test_config.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_log",
+   "arguments": {
+    "max_count": 5
+   },
+   "ok": true,
+   "preview": "Commit history:\nCommit: 9a1ebd59d48df7b05523524e0d2e434584c94eaa\nAuthor: shannu1247\nDate: 2026-11-28 22:06:31+05:30\nMessage: phase 11: live-run fixes\n\n\nCommit: 610f55b117f4a91f6eeacdc2a0f0d18b8f0d7d42\nAuthor: shannu1247\nDate: 2026-11-28 17:52:47+05:30\nMessage: phase 11\n\n\nCommit: f27139233ff426aa1ca1"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 5,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "end": 200,
+    "path": "src/zoo/state.py",
+    "start": 1
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/zoo/state.py\",\"start\":1,\"end\":29,\"total_lines\":29,\"text\":\"    1  \\\"\\\"\\\"Global state that tests can accidentally share (order pollution).\\\"\\\"\\\"\\n    2  import os\\n    3  \\n    4  CACHE: dict[str, str] = {}\\n    5  SETTINGS = {\\\"debug\\\": False}\\n    6  REGISTRY: list[str] = []\\n    7  \\n "
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 5,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "end": 200,
+    "path": "tests/order/test_config.py",
+    "start": 1
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/order/test_config.py\",\"start\":1,\"end\":10,\"total_lines\":10,\"text\":\"    1  from zoo import state\\n    2  \\n    3  \\n    4  def test_default_not_debug():\\n    5      assert state.SETTINGS[\\\"debug\\\"] is False\\n    6  \\n    7  \\n    8  def test_enable_debug():  # polluter: changes global s"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 6,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "Test the open ORDER_POLLUTION hypothesis H1 to see if a prior test leaves SETTINGS['debug'] True, which is the most likely cause of the flaky failure.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [
+      "tests/order/test_config.py::test_enable_debug"
+     ],
+     "runs": 30,
+     "why": "If a prior test leaves SETTINGS['debug']=True, running it before the target should cause test_default_not_debug to fail.",
+     "perturbations": [],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [],
+   "preceding": [
+    "tests/order/test_config.py::test_enable_debug"
+   ],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "assert True is False",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is confirmed as the cause; propose fixing the global SETTINGS['debug'] mutation.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

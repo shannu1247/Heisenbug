@@ -165,7 +165,10 @@ async def join(state: InvestigationState) -> dict:
 
 
 def route_join(state: InvestigationState) -> str:
-    if state.get("is_broken") or not state.get("hypotheses"):
+    # A test that fails EVERY run is not given up: maybe the sandbox's environment triggers it
+    # (a Saturday clock, no network). The loop then looks for a change that makes it PASS.
+    # Only if nothing does is it reported as broken.
+    if not state.get("hypotheses"):
         return "report"
     return "supervisor"
 
@@ -190,7 +193,10 @@ async def supervisor_node(state: InvestigationState, runtime: Runtime[Services])
     base = state.get("baseline") or {}
     iteration = state.get("iteration", 0) + 1
     view = supervisor.SupervisorView(
-        target=r.target, baseline=f"{base.get('failures', 0)}/{base.get('runs', 0)} fail normally",
+        target=r.target,
+        baseline=f"{base.get('failures', 0)}/{base.get('runs', 0)} fail normally"
+                 + (" (it ALWAYS fails here: experiments look for a change that makes it PASS)"
+                    if state.get("is_broken") else ""),
         hypotheses=list(_hyps(state).values()), outcomes=_outcomes(state),
         runs_left=runs_left(state), iteration=iteration, max_iterations=r.max_iterations,
         fix_attempts=len(state.get("fix_failures") or []))
@@ -220,7 +226,9 @@ def route_supervisor(state: InvestigationState) -> str:
     if action == "find_polluter":
         return "polluter"
     if action == "propose_fix":
-        return "report" if len(state.get("fix_failures") or []) >= MAX_FIX_ATTEMPTS else "fixer"
+        if not r.propose_fix or len(state.get("fix_failures") or []) >= MAX_FIX_ATTEMPTS:
+            return "report"
+        return "fixer"
     # action == report: ask the human for more budget if that is the only thing stopping us
     if (runs_left(state) < 5 and _testable(state) and state.get("budget_extensions", 0) == 0
             and r.budget_extension_runs > 0):
@@ -240,7 +248,9 @@ async def designer_node(state: InvestigationState, runtime: Runtime[Services]) -
     try:
         plan = await designer.design(ctx.llm, designer.DesignerInput(
             target=r.target, hypotheses=chosen, catalog=catalog, known_tests=known,
-            runs_left=runs_left(state), past=_outcomes(state)))
+            runs_left=runs_left(state), past=_outcomes(state),
+            evidence=[CodeEvidence.model_validate(x) for x in state.get("evidence") or []][:12],
+            goal="pass" if state.get("is_broken") else "fail"))
     except LLMError as e:
         return {"pending": [], "llm_calls": ctx.llm.calls - before,
                 "notes": [f"Designer failed: {e}"]}
@@ -254,6 +264,8 @@ async def designer_node(state: InvestigationState, runtime: Runtime[Services]) -
         needs = any(p.kind in approval_kinds and p.params.get("enabled", True)
                     for p in e.perturbations)
         pending.append({"id": f"X{state.get('iteration', 0)}{k}", "hypothesis_id": e.hypothesis_id,
+                        "category": hyps[e.hypothesis_id].category if e.hypothesis_id in hyps
+                        else None,
                         "preceding": e.preceding, "runs": runs, "why": e.why,
                         "perturbations": [p.model_dump() for p in e.perturbations],
                         "needs_approval": needs})
@@ -302,16 +314,28 @@ async def runner(arg: dict, runtime: Runtime[Services]) -> dict:
     p, target = arg["experiment"], arg["target"]
     _emit(runtime, "experiment_started", id=p["id"], hypothesis_id=p["hypothesis_id"],
           runs=p["runs"])
-    res = await runtime.context.lab.run_experiment(target, p["preceding"], p["perturbations"],
-                                                   p["runs"], approved=p.get("approved", False))
+    try:
+        res = await runtime.context.lab.run_experiment(target, p["preceding"], p["perturbations"],
+                                                       p["runs"], approved=p.get("approved", False))
+    except ValueError as e:  # the sandbox refused this experiment (bad params): not a crash
+        res = {"passes": 0, "failures": 0, "errors": 0, "first_failure": None,
+               "rejected": str(e)[:300]}
     rate, base = _rate(res), Rate(arg["baseline"]["failures"], arg["baseline"]["runs"])
     network_on = any(x["kind"] == "network" and x["params"].get("enabled") for x in p["perturbations"])
-    direction = "decrease" if network_on else "increase"
-    if rate.runs == 0:
+    always_fails = base.runs >= 10 and base.rate >= 0.95
+    direction = "decrease" if network_on or always_fails else "increase"
+    if res.get("rejected"):
+        verdict, deterministic, reason = "inconclusive", False, f"rejected: {res['rejected']}"
+    elif rate.runs == 0:
         verdict, deterministic, reason = "inconclusive", False, "every run errored"
     else:
         dec = decide(base, rate, direction=direction)
         verdict, deterministic, reason = dec.status, dec.deterministic, dec.reason
+        if verdict == "refuted" and p.get("category") == "ORDER_POLLUTION" and p["preceding"]:
+            # Only the tests we GUESSED were tried. The exhaustive polluter search can still
+            # find the real one, so the hypothesis stays open.
+            verdict = "inconclusive"
+            reason += "; only the chosen preceding tests were tried (use find_polluter)"
     outcome = ExperimentOutcome(
         experiment_id=p["id"], hypothesis_id=p["hypothesis_id"],
         perturbations=[PerturbationSpec(**x) for x in p["perturbations"]], preceding=p["preceding"],
@@ -496,7 +520,7 @@ async def report(state: InvestigationState) -> dict:
     applied = state.get("applied") or {}
     if state.get("status") == "failed":
         outcome = "failed"
-    elif state.get("is_broken"):
+    elif state.get("is_broken") and not confirmed:
         outcome = "broken_not_flaky"
     elif not hyps:
         outcome = "no_hypotheses"
@@ -511,7 +535,8 @@ async def report(state: InvestigationState) -> dict:
     repro = state.get("reproduction")
     summary = {
         "failed": "The investigation could not start.",
-        "broken_not_flaky": "The test fails (almost) every time: it is broken, not flaky.",
+        "broken_not_flaky": "The test fails (almost) every time and no change made it pass: "
+                            "it is broken, not flaky.",
         "no_hypotheses": "No hypotheses were available to test.",
         "fixed": "Root cause confirmed, fix verified and applied.",
         "fix_verified_not_applied": "Root cause confirmed and fix verified, but not applied.",

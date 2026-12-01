@@ -1,0 +1,595 @@
+{
+ "score": {
+  "case_id": "random_code",
+  "expected": "RANDOMNESS",
+  "verdict": "missed",
+  "outcome": "inconclusive",
+  "confirmed": [],
+  "proposed": [
+   "RANDOMNESS"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": false,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 30,
+  "llm_failures": 12,
+  "llm_degraded": true,
+  "sandbox_runs": 110,
+  "iterations": 6,
+  "duration_s": 239.3,
+  "error": null,
+  "notes": [
+   "Baseline: 1/30 failures normally.",
+   "Designer failed: designer: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})",
+   "Designer failed: designer: LLM call failed: BadRequestError: Error code: 400 - {'error': {'message': \"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': 'max completion tokens reached before generating a valid document'}}",
+   "Supervisor LLM failed (supervisor: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})); used the fallback rule.",
+   "Designer failed: designer: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})"
+  ],
+  "good": false
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "inconclusive",
+  "summary": "No hypothesis could be confirmed with the budget available.",
+  "root_causes": [],
+  "refuted": [],
+  "inconclusive": [
+   "H1"
+  ],
+  "reproduction": null,
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file tests/randomness/test_random.py was only modified in commit a9cfedb (Phase 8). No other recent commits touched this test or its related code, so the flakiness likely originates from changes introduced in that commit.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 110,
+  "llm_calls": 30,
+  "iterations": 6
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/randomness/test_random.py::test_discount_code_has_four_digits"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/randomness/test_random.py::test_discount_code_has_four_digits\",\"file\":\"tests/randomness/test_random.py\",\"line\":4,\"source\":\"   4  def test_discount_code_has_four_digits():  # fails ~10%: codes below 1000\\n   5      assert len(rand.make_code()) == 4\",\"fixtures\":[],\"repo_imports\":{\"ran"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/randomness/test_random.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/randomness/test_random.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "src/zoo/rand.py",
+      "id": "E1",
+      "line": 7,
+      "snippet": "return str(random.randint(0, 9999))  # bug: not zero-padded",
+      "why": "Uses unseeded random.randint which can produce numbers with fewer than 4 digits, causing len() < 4 about 10% of the time."
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "RANDOMNESS",
+      "evidence_ids": [
+       "E1"
+      ],
+      "id": "H1",
+      "prior": 0.95,
+      "statement": "The test fails because make_code returns a non\u2011zero\u2011padded string, so random.randint may produce values < 1000, yielding a length of 3 or less."
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/randomness/test_random.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/randomness/__init__.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 1,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "Test the randomness hypothesis H1 by running the test many times to see if failures correlate with low randint values.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "Sweep random seeds to trigger randint producing values < 1000, exposing non\u2011zero\u2011padded discount codes.",
+     "perturbations": [
+      {
+       "kind": "random_seed",
+       "params": {
+        "seed": [
+         0,
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15,
+         16,
+         17,
+         18,
+         19,
+         20,
+         21,
+         22,
+         23,
+         24,
+         25,
+         26,
+         27,
+         28,
+         29
+        ]
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "random_seed",
+     "params": {
+      "seed": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29
+      ]
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 2,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "inconclusive",
+   "deterministic": false,
+   "reason": "not enough evidence yet (2/30 vs 1/30); more runs needed",
+   "message": "AssertionError: assert 3 == 4\n +  where 3 = len('926')\n +    where '926' = <function make_code at 0x79d4ea5ec540>()\n +      where <function make_code at 0x79d4ea5ec540> = rand.make_code",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is the only open hypothesis; additional runs can gather enough evidence to reach a verdict.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X21",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 50,
+     "why": "Previous 30-seed sweep was inconclusive. Probability of randint(0,9999) < 1000 is 10%. A 100-run sweep with seeds 30-129 gives ~99.99% chance of hitting a short code if the missing zero-padding bug exists.",
+     "perturbations": [
+      {
+       "kind": "random_seed",
+       "params": {
+        "seed": [
+         30,
+         31,
+         32,
+         33,
+         34,
+         35,
+         36,
+         37,
+         38,
+         39,
+         40,
+         41,
+         42,
+         43,
+         44,
+         45,
+         46,
+         47,
+         48,
+         49,
+         50,
+         51,
+         52,
+         53,
+         54,
+         55,
+         56,
+         57,
+         58,
+         59,
+         60,
+         61,
+         62,
+         63,
+         64,
+         65,
+         66,
+         67,
+         68,
+         69,
+         70,
+         71,
+         72,
+         73,
+         74,
+         75,
+         76,
+         77,
+         78,
+         79,
+         80,
+         81,
+         82,
+         83,
+         84,
+         85,
+         86,
+         87,
+         88,
+         89,
+         90,
+         91,
+         92,
+         93,
+         94,
+         95,
+         96,
+         97,
+         98,
+         99,
+         100,
+         101,
+         102,
+         103,
+         104,
+         105,
+         106,
+         107,
+         108,
+         109,
+         110,
+         111,
+         112,
+         113,
+         114,
+         115,
+         116,
+         117,
+         118,
+         119,
+         120,
+         121,
+         122,
+         123,
+         124,
+         125,
+         126,
+         127,
+         128,
+         129
+        ]
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X21",
+   "hypothesis_id": "H1",
+   "runs": 50
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X21",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "random_seed",
+     "params": {
+      "seed": [
+       30,
+       31,
+       32,
+       33,
+       34,
+       35,
+       36,
+       37,
+       38,
+       39,
+       40,
+       41,
+       42,
+       43,
+       44,
+       45,
+       46,
+       47,
+       48,
+       49,
+       50,
+       51,
+       52,
+       53,
+       54,
+       55,
+       56,
+       57,
+       58,
+       59,
+       60,
+       61,
+       62,
+       63,
+       64,
+       65,
+       66,
+       67,
+       68,
+       69,
+       70,
+       71,
+       72,
+       73,
+       74,
+       75,
+       76,
+       77,
+       78,
+       79,
+       80,
+       81,
+       82,
+       83,
+       84,
+       85,
+       86,
+       87,
+       88,
+       89,
+       90,
+       91,
+       92,
+       93,
+       94,
+       95,
+       96,
+       97,
+       98,
+       99,
+       100,
+       101,
+       102,
+       103,
+       104,
+       105,
+       106,
+       107,
+       108,
+       109,
+       110,
+       111,
+       112,
+       113,
+       114,
+       115,
+       116,
+       117,
+       118,
+       119,
+       120,
+       121,
+       122,
+       123,
+       124,
+       125,
+       126,
+       127,
+       128,
+       129
+      ]
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 4,
+   "runs": 50,
+   "errors": 0,
+   "verdict": "inconclusive",
+   "deterministic": false,
+   "reason": "not enough evidence yet (4/50 vs 1/30); more runs needed",
+   "message": "AssertionError: assert 3 == 4\n +  where 3 = len('201')\n +    where '201' = <function make_code at 0x7450e4de4540>()\n +      where <function make_code at 0x7450e4de4540> = rand.make_code",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 3,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "The current failure rates (2/30 and 4/50) are statistically indistinguishable from the baseline (1/30), so we need more runs to determine if the randomness hypothesis is valid.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "decision",
+   "iteration": 4,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is the only open hypothesis; additional runs will provide enough data to reach a verdict.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "decision",
+   "iteration": 5,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "LLM unavailable; testing the most likely hypotheses.",
+   "used_llm": false,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "decision",
+   "iteration": 6,
+   "action": "report",
+   "hypothesis_ids": [],
+   "rationale": "Iteration limit reached (6).",
+   "used_llm": false,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

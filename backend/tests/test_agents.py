@@ -287,3 +287,19 @@ async def test_text_that_does_not_validate_is_not_accepted():
         answer: str
 
     assert salvage_answer('**Evidence** | {"wrong": 1}', Out) is None
+
+
+def test_designer_check_rejects_protected_env_vars_before_the_sandbox():
+    """Found in the Phase 12 evaluation: env TZ crashed a whole case inside the sandbox."""
+    from heisenbug.domain import PerturbationSpec, PlannedExperiment
+
+    inp = designer.DesignerInput(
+        target="tests/a.py::t", runs_left=100, catalog=describe_kinds(),
+        hypotheses=[Hypothesis(id="H1", category="TIMEZONE_LOCALE", statement="tz", prior=0.5)])
+    bad = designer.DesignerPlan(experiments=[PlannedExperiment(
+        hypothesis_id="H1", runs=30, why="tz",
+        perturbations=[PerturbationSpec(kind="env", params={"set": {"TZ": "Asia/Tokyo"}})])])
+    assert any("env params invalid" in p for p in designer.check_plan(inp, bad))
+    ok = bad.model_copy(update={"experiments": [bad.experiments[0].model_copy(update={
+        "perturbations": [PerturbationSpec(kind="env", params={"set": {"ZOO_ENV": "ci"}})]})]})
+    assert designer.check_plan(inp, ok) == []

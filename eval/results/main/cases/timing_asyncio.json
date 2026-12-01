@@ -1,0 +1,335 @@
+{
+ "score": {
+  "case_id": "timing_asyncio",
+  "expected": "ASYNC_TIMING",
+  "verdict": "correct",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "ASYNC_TIMING"
+  ],
+  "proposed": [
+   "ASYNC_TIMING",
+   "ENVIRONMENT"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": false,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 36,
+  "llm_failures": 11,
+  "llm_degraded": true,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 275.0,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "ASYNC_TIMING",
+    "statement": "The test uses a fixed 150 ms sleep instead of awaiting the executor future, so on slow or loaded machines hash_job (40 MB SHA-256) may not finish in time and fut.done() is False, causing intermittent failure.",
+    "evidence_ids": [
+     "E1",
+     "E2",
+     "E3"
+    ],
+    "prior": 0.9,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [
+   "H2"
+  ],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [],
+   "perturbations": [
+    {
+     "kind": "cpu_limit",
+     "params": {
+      "cpus": 0.2
+     }
+    }
+   ],
+   "failures": 26,
+   "runs": 30,
+   "deterministic": false,
+   "message": "assert False\n +  where False = <function run at 0x7981b51ffec0>(<coroutine object test_async_job_finishes.<locals>.main at 0x7981b50384a0>)\n +    where <function run at 0x7981b51ffec0> = asyncio.run\n +    and   <coroutine object test_async_job_finishes.<locals>.main at 0x7981b50384a0> = <function test_async_job_finishes.<locals>.main at 0x7981b50054e0>()"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file tests/timing/test_timing.py was last touched in commit a9cfedb (Phase 8). However, that commit's diff only shows additions to backend/heisenbug/stats/, not the test file. The 'tests' tree was not found in that commit. Subsequent commits (f271392, 610f55b, 9a1ebd5) were not inspected. Without seeing the actual test diff or the async job code it exercises, no commit can be identified as the flakiness source. History shows nothing useful.",
+   "suspect_commits": []
+  },
+  "runs_used": 60,
+  "llm_calls": 36,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/timing/test_timing.py::test_async_job_finishes"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/timing/test_timing.py::test_async_job_finishes\",\"file\":\"tests/timing/test_timing.py\",\"line\":15,\"source\":\"  15  def test_async_job_finishes():\\n  16      async def main():\\n  17          loop = asyncio.get_running_loop()\\n  18          fut = loop.run_in_executor(None, work.hash_job)\\"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 15,
+    "path": "tests/timing/test_timing.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/timing/test_timing.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.search_code",
+   "arguments": {
+    "pattern": "def hash_job"
+   },
+   "ok": true,
+   "preview": "{\"matches\":[{\"file\":\"src/zoo/work.py\",\"line\":13,\"text\":\"def hash_job() -> str:\"}],\"truncated\":false,\"files_searched\":30}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "cihistory.flake_stats",
+   "arguments": {
+    "nodeid": "tests/timing/test_timing.py::test_async_job_finishes"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/timing/test_timing.py::test_async_job_finishes\",\"known\":false,\"runs\":0,\"note\":\"No CI history for this test.\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "git.git_log",
+   "arguments": {
+    "max_count": 15
+   },
+   "ok": true,
+   "preview": "Commit history:\nCommit: 9a1ebd59d48df7b05523524e0d2e434584c94eaa\nAuthor: shannu1247\nDate: 2026-11-28 22:06:31+05:30\nMessage: phase 11: live-run fixes\n\n\nCommit: 610f55b117f4a91f6eeacdc2a0f0d18b8f0d7d42\nAuthor: shannu1247\nDate: 2026-11-28 17:52:47+05:30\nMessage: phase 11\n\n\nCommit: f27139233ff426aa1ca1"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "path": "src/zoo/work.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/zoo/work.py\",\"start\":1,\"end\":30,\"total_lines\":30,\"text\":\"    1  \\\"\\\"\\\"CPU work and timing-sensitive helpers.\\\"\\\"\\\"\\n    2  import hashlib\\n    3  import time\\n    4  \\n    5  _DATA = b\\\"x\\\" * 40_000_000\\n    6  \\n    7  \\n    8  def busy(n: int = 2_000_000) -> int:\\n    9      \\\"\\\"\\\"Abo"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb"
+   },
+   "ok": true,
+   "preview": "commit a9cfedb426fe2726f4c2226beb49d8c5975e9c84\nAuthor: shannu1247 <mshanmukhateja1234@gmail.com>\nDate:   2026-11-26 20:48:02 +0530\n\n    Phase 8\n\n--- /dev/null\n+++ b/backend/heisenbug/stats/__init__.py\n@@ -0,0 +1,15 @@\n+\"\"\"Deterministic statistics. The ONLY place where a hypothesis is declared true "
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 4,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "tests/timing/test_timing.py",
+      "id": "E1",
+      "line": 19,
+      "snippet": "await asyncio.sleep(0.15)  # bug: fixed sleep instead of awaiting the future",
+      "why": "The test waits a fixed 150 ms and then checks fut.done() instead of awaiting the executor future; whether the job finished in that window depends on machine load."
+     },
+     {
+      "file": "tests/timing/test_timing.py",
+      "id": "E2",
+      "line": 20,
+      "snippet": "ok = fut.done()",
+      "why": "The assertion result depends on whether the background hash_job completed within the fixed sleep window, making the outcome timing-dependent."
+     },
+     {
+      "file": "src/zoo/work.py",
+      "id": "E3",
+      "line": 15,
+      "snippet": "return hashlib.sha256(_DATA).hexdigest()",
+      "why": "hash_job hashes 40 MB of data (~30 ms on a fast machine); under CI load or slow hardware it can exceed the 150 ms sleep, so fut.done() is sometimes False."
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "ASYNC_TIMING",
+      "evidence_ids": [
+       "E1",
+       "E2",
+       "E3"
+      ],
+      "id": "H1",
+      "prior": 0.9,
+      "statement": "The test uses a fixed 150 ms sleep instead of awaiting the executor future, so on slow or loaded machines hash_job (40 MB SHA-256) may not finish in time and fut.done() is False, causing intermittent failure."
+     },
+     {
+      "category": "ENVIRONMENT",
+      "evidence_ids": [
+       "E3",
+       "E1"
+      ],
+      "id": "H2",
+      "prior": 0.3,
+      "statement": "CPU speed / CI machine load varies the duration of the 40 MB hash_job, so the fixed sleep window is only sometimes sufficient."
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/timing/test_timing.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 has the highest prior (0.9) and directly explains the flakiness; a targeted experiment (e.g., increasing the sleep or awaiting the future) will confirm or refute it cheaply.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "H1 says the 150 ms fixed sleep is too short for a 40 MB SHA-256 on slow/loaded machines. Throttling the container to 20% of one core makes the hash job take ~5x longer, so fut.done() should be False far more often, exposing the race decisively.",
+     "perturbations": [
+      {
+       "kind": "cpu_limit",
+       "params": {
+        "cpus": 0.2
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "cpu_limit",
+     "params": {
+      "cpus": 0.2
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 26,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": false,
+   "reason": "fails 26/30 with the change vs 0/30 normally (p=3.9e-13)",
+   "message": "assert False\n +  where False = <function run at 0x7981b51ffec0>(<coroutine object test_async_job_finishes.<locals>.main at 0x7981b50384a0>)\n +    where <function run at 0x7981b51ffec0> = asyncio.run\n +    and   <coroutine object test_async_job_finishes.<locals>.main at 0x7981b50384a0> = <function test_async_job_finishes.<locals>.main at 0x7981b50054e0>()",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is already confirmed by strong statistical evidence; the fix is to replace the fixed sleep with proper awaiting of the future.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

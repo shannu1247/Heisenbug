@@ -1,0 +1,236 @@
+{
+ "score": {
+  "case_id": "tz_epoch_format",
+  "expected": "TIMEZONE_LOCALE",
+  "verdict": "correct",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "TIMEZONE_LOCALE"
+  ],
+  "proposed": [
+   "TIMEZONE_LOCALE"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": true,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 5,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 71.0,
+  "error": null,
+  "notes": [
+   "History agent skipped: no git tools connected.",
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "order_cache,tz_epoch_format,control_sorted_set",
+  "name": "pilot",
+  "fix": false,
+  "no_history": true,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "TIMEZONE_LOCALE",
+    "statement": "The test fails when the system timezone is not UTC because format_epoch uses localtime.",
+    "evidence_ids": [
+     "E1"
+    ],
+    "prior": 0.9,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [],
+   "perturbations": [
+    {
+     "kind": "timezone",
+     "params": {
+      "tz": "America/New_York"
+     }
+    },
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-12-31T23:59:59Z",
+      "tick": false
+     }
+    }
+   ],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "AssertionError: assert '1969-12-31 19:00' == '1970-01-01 00:00'\n  \n  - 1970-01-01 00:00\n  + 1969-12-31 19:00"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": null,
+  "runs_used": 60,
+  "llm_calls": 5,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/tz/test_timezone.py::test_format_epoch_zero"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/tz/test_timezone.py::test_format_epoch_zero\",\"file\":\"tests/tz/test_timezone.py\",\"line\":10,\"source\":\"  10  def test_format_epoch_zero():  # assumes the machine runs in UTC\\n  11      assert fmt.format_epoch(0) == \\\"1970-01-01 00:00\\\"\",\"fixtures\":[],\"repo_imports\":{\"fmt\":\"zoo.fmt\"},\"c"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "src/zoo/fmt.py",
+      "id": "E1",
+      "line": 8,
+      "snippet": "return time.strftime(\"%Y-%m-%d %H:%M\", time.localtime(ts))  # local time, not UTC",
+      "why": "Uses time.localtime which depends on the machine's timezone; test assumes UTC."
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "TIMEZONE_LOCALE",
+      "evidence_ids": [
+       "E1"
+      ],
+      "id": "H1",
+      "prior": 0.9,
+      "statement": "The test fails when the system timezone is not UTC because format_epoch uses localtime."
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "Test the hypothesis that the failure depends on the system timezone by running the test under a non\u2011UTC timezone.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "If format_epoch uses localtime, changing TZ to a non\u2011UTC zone and freezing the clock near midnight should cause the test to fail.",
+     "perturbations": [
+      {
+       "kind": "timezone",
+       "params": {
+        "tz": "America/New_York"
+       }
+      },
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-12-31T23:59:59Z",
+        "tick": false
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "timezone",
+     "params": {
+      "tz": "America/New_York"
+     }
+    },
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-12-31T23:59:59Z",
+      "tick": false
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "AssertionError: assert '1969-12-31 19:00' == '1970-01-01 00:00'\n  \n  - 1970-01-01 00:00\n  + 1969-12-31 19:00",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is confirmed as the cause; fixing the timezone handling will resolve the flaky test.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

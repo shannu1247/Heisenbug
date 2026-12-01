@@ -1,0 +1,205 @@
+{
+ "score": {
+  "case_id": "order_cache",
+  "expected": "ORDER_POLLUTION",
+  "verdict": "correct",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "ORDER_POLLUTION"
+  ],
+  "proposed": [
+   "ORDER_POLLUTION"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": true,
+  "polluter_correct": true,
+  "fix_verified": null,
+  "llm_calls": 9,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 74.7,
+  "error": null,
+  "notes": [
+   "History agent skipped: no git tools connected.",
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "order_cache,tz_epoch_format,control_sorted_set",
+  "name": "pilot",
+  "fix": false,
+  "no_history": true,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "ORDER_POLLUTION",
+    "statement": "The test fails when a previous test has called zoo.state.login(), leaving a \"user\" entry in the global CACHE.",
+    "evidence_ids": [
+     "E1",
+     "E2",
+     "E3"
+    ],
+    "prior": 0.85,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [
+    "tests/order/test_cache_b_login.py::test_login_sets_user"
+   ],
+   "perturbations": [],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "AssertionError: assert 'user' not in {'user': 'admin'}\n +  where {'user': 'admin'} = state.CACHE"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": null,
+  "runs_used": 60,
+  "llm_calls": 9,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/order/test_cache_a_view.py::test_user_absent"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/order/test_cache_a_view.py::test_user_absent\",\"file\":\"tests/order/test_cache_a_view.py\",\"line\":4,\"source\":\"   4  def test_user_absent():\\n   5      assert \\\"user\\\" not in state.CACHE\",\"fixtures\":[],\"repo_imports\":{\"state\":\"zoo.state\"},\"calls\":[],\"state_read\":[\"zoo.state.CACHE\"],\"sta"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.find_shared_state",
+   "arguments": {
+    "nodeid": "tests/order/test_cache_a_view.py::test_user_absent"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/order/test_cache_a_view.py::test_user_absent\",\"state_read\":[\"zoo.state.CACHE\"],\"shared\":[{\"state\":\"zoo.state.CACHE\",\"target_reads\":\"reads it at tests/order/test_cache_a_view.py:5\",\"written_by\":[{\"test\":\"tests/order/test_cache_b_login.py::test_login_sets_user\",\"how\":\"via zoo.state.lo"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "end": 200,
+    "path": "src/zoo/state.py",
+    "start": 1
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/zoo/state.py\",\"start\":1,\"end\":29,\"total_lines\":29,\"text\":\"    1  \\\"\\\"\\\"Global state that tests can accidentally share (order pollution).\\\"\\\"\\\"\\n    2  import os\\n    3  \\n    4  CACHE: dict[str, str] = {}\\n    5  SETTINGS = {\\\"debug\\\": False}\\n    6  REGISTRY: list[str] = []\\n    7  \\n "
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 6,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "We have no data on H1; an experiment will confirm or refute the ORDER_POLLUTION hypothesis, the cheapest way to progress.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [
+      "tests/order/test_cache_b_login.py::test_login_sets_user"
+     ],
+     "runs": 30,
+     "why": "If the cache is polluted by a prior test that logs in, running that test first should expose the failure of test_user_absent.",
+     "perturbations": [],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [],
+   "preceding": [
+    "tests/order/test_cache_b_login.py::test_login_sets_user"
+   ],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "AssertionError: assert 'user' not in {'user': 'admin'}\n +  where {'user': 'admin'} = state.CACHE",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is confirmed as the cause; propose fixing the global CACHE pollution by clearing or avoiding login state before this test.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

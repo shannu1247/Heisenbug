@@ -1,0 +1,378 @@
+{
+ "score": {
+  "case_id": "random_backoff",
+  "expected": "RANDOMNESS",
+  "verdict": "missed",
+  "outcome": "inconclusive",
+  "confirmed": [],
+  "proposed": [
+   "RANDOMNESS"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": false,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 47,
+  "llm_failures": 28,
+  "llm_degraded": true,
+  "sandbox_runs": 60,
+  "iterations": 6,
+  "duration_s": 135.6,
+  "error": null,
+  "notes": [
+   "Baseline: 3/30 failures normally.",
+   "Supervisor LLM failed (supervisor: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})); used the fallback rule.",
+   "Designer failed: designer: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})",
+   "Supervisor LLM failed (supervisor: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})); used the fallback rule.",
+   "Designer failed: designer: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})",
+   "Supervisor LLM failed (supervisor: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})); used the fallback rule.",
+   "Designer failed: designer: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})",
+   "Supervisor LLM failed (supervisor: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})); used the fallback rule.",
+   "Designer failed: designer: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})"
+  ],
+  "good": false
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "inconclusive",
+  "summary": "No hypothesis could be confirmed with the budget available.",
+  "root_causes": [],
+  "refuted": [],
+  "inconclusive": [
+   "H1"
+  ],
+  "reproduction": null,
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file was last touched in commit a9cfedb (Phase 8), which introduced backend/heisenbug/stats. The diff only shows new backend files, not test changes. No other recent commits touched the test file. The flakiness in test_backoff_within_budget likely stems from inherent randomness in backoff timing rather than a specific code change. No clear suspect commit identified from available history.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 60,
+  "llm_calls": 47,
+  "iterations": 6
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/randomness/test_random.py::test_backoff_within_budget"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/randomness/test_random.py::test_backoff_within_budget\",\"file\":\"tests/randomness/test_random.py\",\"line\":8,\"source\":\"   8  def test_backoff_within_budget():  # fails ~17%\\n   9      assert rand.backoff_delay() <= 1.0\",\"fixtures\":[],\"repo_imports\":{\"rand\":\"zoo.rand\"},\"calls\":[{\"functio"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "path": "src/zoo/rand.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/zoo/rand.py\",\"start\":1,\"end\":23,\"total_lines\":23,\"text\":\"    1  \\\"\\\"\\\"Code that uses randomness without letting tests control it.\\\"\\\"\\\"\\n    2  import random\\n    3  import uuid\\n    4  \\n    5  \\n    6  def make_code() -> str:\\n    7      return str(random.randint(0, 9999))  # bug: not"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "tests/randomness/test_random.py",
+      "id": "E1",
+      "line": 9,
+      "snippet": "assert rand.backoff_delay() <= 1.0",
+      "why": "Asserts the delay is <= 1.0, but the function can return values up to 1.1"
+     },
+     {
+      "file": "src/zoo/rand.py",
+      "id": "E2",
+      "line": 11,
+      "snippet": "return random.uniform(0.5, 1.1)",
+      "why": "Unseeded random.uniform over (0.5, 1.1); ~17% of draws (1.0-1.1)/0.6 exceed the 1.0 budget, causing intermittent failures"
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "RANDOMNESS",
+      "evidence_ids": [
+       "E1",
+       "E2"
+      ],
+      "id": "H1",
+      "prior": 0.95,
+      "statement": "backoff_delay() draws from an unseeded random.uniform(0.5, 1.1), so ~17% of runs return a value > 1.0 and the assertion fails intermittently."
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 3,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 15,
+    "path": "tests/randomness/test_random.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/randomness/test_random.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "git.git_log",
+   "arguments": {
+    "max_count": 15
+   },
+   "ok": true,
+   "preview": "Commit history:\nCommit: 9a1ebd59d48df7b05523524e0d2e434584c94eaa\nAuthor: shannu1247\nDate: 2026-11-28 22:06:31+05:30\nMessage: phase 11: live-run fixes\n\n\nCommit: 610f55b117f4a91f6eeacdc2a0f0d18b8f0d7d42\nAuthor: shannu1247\nDate: 2026-11-28 17:52:47+05:30\nMessage: phase 11\n\n\nCommit: f27139233ff426aa1ca1"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb"
+   },
+   "ok": true,
+   "preview": "commit a9cfedb426fe2726f4c2226beb49d8c5975e9c84\nAuthor: shannu1247 <mshanmukhateja1234@gmail.com>\nDate:   2026-11-26 20:48:02 +0530\n\n    Phase 8\n\n--- /dev/null\n+++ b/backend/heisenbug/stats/__init__.py\n@@ -0,0 +1,15 @@\n+\"\"\"Deterministic statistics. The ONLY place where a hypothesis is declared true "
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/randomness/test_random.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "LLM unavailable; testing the most likely hypotheses.",
+   "used_llm": false,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "Sweep 30 distinct seeds to sample the random.uniform(0.5, 1.1) distribution. If ~17% of runs fail, the unseeded randomness hypothesis is confirmed.",
+     "perturbations": [
+      {
+       "kind": "random_seed",
+       "params": {
+        "seed": [
+         0,
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15,
+         16,
+         17,
+         18,
+         19,
+         20,
+         21,
+         22,
+         23,
+         24,
+         25,
+         26,
+         27,
+         28,
+         29
+        ]
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "random_seed",
+     "params": {
+      "seed": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29
+      ]
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 6,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "inconclusive",
+   "deterministic": false,
+   "reason": "not enough evidence yet (6/30 vs 3/30); more runs needed",
+   "message": "assert 1.006653110915029 <= 1.0\n +  where 1.006653110915029 = <function backoff_delay at 0x7f3747f647c0>()\n +    where <function backoff_delay at 0x7f3747f647c0> = rand.backoff_delay",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "The seed experiment was inconclusive (6/30 vs 3/30); more runs are needed to confirm whether the randomness is the cause.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "decision",
+   "iteration": 3,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "LLM unavailable; testing the most likely hypotheses.",
+   "used_llm": false,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "decision",
+   "iteration": 4,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "LLM unavailable; testing the most likely hypotheses.",
+   "used_llm": false,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "decision",
+   "iteration": 5,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "LLM unavailable; testing the most likely hypotheses.",
+   "used_llm": false,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "decision",
+   "iteration": 6,
+   "action": "report",
+   "hypothesis_ids": [],
+   "rationale": "Iteration limit reached (6).",
+   "used_llm": false,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

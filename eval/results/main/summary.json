@@ -1,0 +1,136 @@
+{
+  "cases": 24,
+  "errors": 1,
+  "verdicts": {
+    "correct": 10,
+    "correct_plus_extra": 2,
+    "error": 1,
+    "honest_unknown": 1,
+    "missed": 9,
+    "wrong": 1
+  },
+  "diagnosis_accuracy": {
+    "k": 13,
+    "n": 23,
+    "rate": 0.565,
+    "wilson_95": [
+      0.368,
+      0.744
+    ]
+  },
+  "diagnosis_accuracy_clean": {
+    "k": 8,
+    "n": 10,
+    "rate": 0.8,
+    "wilson_95": [
+      0.49,
+      0.943
+    ]
+  },
+  "wrong_diagnoses": 1,
+  "control_true_negative": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "wilson_95": [
+      0.0,
+      1.0
+    ]
+  },
+  "hypothesis_recall": {
+    "k": 16,
+    "n": 23,
+    "rate": 0.696,
+    "wilson_95": [
+      0.491,
+      0.844
+    ]
+  },
+  "reproduced": {
+    "k": 11,
+    "n": 22,
+    "rate": 0.5,
+    "wilson_95": [
+      0.307,
+      0.693
+    ]
+  },
+  "deterministic_repro": {
+    "k": 10,
+    "n": 11,
+    "rate": 0.909,
+    "wilson_95": [
+      0.623,
+      0.984
+    ]
+  },
+  "polluter_correct": {
+    "k": 4,
+    "n": 5,
+    "rate": 0.8,
+    "wilson_95": [
+      0.376,
+      0.964
+    ]
+  },
+  "fix_verified": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "wilson_95": [
+      0.0,
+      1.0
+    ]
+  },
+  "llm_degraded_cases": 13,
+  "cost": {
+    "llm_calls": 572,
+    "sandbox_runs": 1424,
+    "minutes": 60.9,
+    "llm_calls_per_case": 24.9
+  },
+  "by_category": {
+    "ASYNC_TIMING": {
+      "n": 4,
+      "good": 2,
+      "recall": 2,
+      "reproduced": 1
+    },
+    "HASH_ORDER": {
+      "n": 3,
+      "good": 0,
+      "recall": 0,
+      "reproduced": 0
+    },
+    "ORDER_POLLUTION": {
+      "n": 5,
+      "good": 4,
+      "recall": 5,
+      "reproduced": 4
+    },
+    "PARALLEL_CONFLICT": {
+      "n": 1,
+      "good": 1,
+      "recall": 1,
+      "reproduced": 1
+    },
+    "RANDOMNESS": {
+      "n": 4,
+      "good": 1,
+      "recall": 2,
+      "reproduced": 0
+    },
+    "TIME": {
+      "n": 4,
+      "good": 3,
+      "recall": 4,
+      "reproduced": 3
+    },
+    "TIMEZONE_LOCALE": {
+      "n": 2,
+      "good": 2,
+      "recall": 2,
+      "reproduced": 2
+    }
+  }
+}

@@ -1,0 +1,267 @@
+{
+ "score": {
+  "case_id": "time_month_end",
+  "expected": "TIME",
+  "verdict": "correct",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "TIME"
+  ],
+  "proposed": [
+   "TIME",
+   "TIMEZONE_LOCALE"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": true,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 14,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 50.5,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "TIME",
+    "statement": "The test fails on the last day of a month because it asserts the next day stays in the same month, which is false on month boundaries.",
+    "evidence_ids": [
+     "E1"
+    ],
+    "prior": 0.9,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [
+   "H2"
+  ],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [],
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-01-31T23:59:00Z",
+      "tick": true
+     }
+    }
+   ],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "assert 2 == 1\n +  where 2 = datetime.date(2023, 2, 1).month\n +    where datetime.date(2023, 2, 1) = <function next_day at 0x798f068249a0>(datetime.date(2023, 1, 31))\n +      where <function next_day at 0x798f068249a0> = clock.next_day\n +  and   1 = datetime.date(2023, 1, 31).month"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The only recent change affecting the flaky test is commit a9cfedb, which modified tests/time/test_clock.py. No changes were found in the implementation file src/time/clock.py, so this commit is the primary suspect for introducing the flakiness.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 60,
+  "llm_calls": 14,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/time/test_clock.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/time/test_clock.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/time/test_clock.py::test_tomorrow_is_same_month"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/time/test_clock.py::test_tomorrow_is_same_month\",\"file\":\"tests/time/test_clock.py\",\"line\":6,\"source\":\"   6  def test_tomorrow_is_same_month():  # wrong on the last day of every month\\n   7      today = date.today()\\n   8      assert clock.next_day(today).month == today.month\",\"fixtu"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "src/time/clock.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/time/clock.py\",\"commits\":[],\"note\":\"No commits touch this path (new or untracked file).\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "tests/time/test_clock.py",
+      "id": "E1",
+      "line": 7,
+      "snippet": "today = date.today()",
+      "why": "Uses the current local date, causing test outcome to depend on the actual day it runs."
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "TIME",
+      "evidence_ids": [
+       "E1"
+      ],
+      "id": "H1",
+      "prior": 0.9,
+      "statement": "The test fails on the last day of a month because it asserts the next day stays in the same month, which is false on month boundaries."
+     },
+     {
+      "category": "TIMEZONE_LOCALE",
+      "evidence_ids": [
+       "E1"
+      ],
+      "id": "H2",
+      "prior": 0.1,
+      "statement": "If the test runs in a timezone where the local date differs from UTC near midnight, the result may vary."
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 has a high prior and is test\u2011specific; an experiment can quickly confirm if month\u2011boundary dates cause the flakiness.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "Freeze the clock just before a month boundary (Jan 31 23:59 UTC) and let it tick; if the test incorrectly assumes the next day stays in the same month, it will fail.",
+     "perturbations": [
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-01-31T23:59:00Z",
+        "tick": true
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-01-31T23:59:00Z",
+      "tick": true
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "assert 2 == 1\n +  where 2 = datetime.date(2023, 2, 1).month\n +    where datetime.date(2023, 2, 1) = <function next_day at 0x798f068249a0>(datetime.date(2023, 1, 31))\n +      where <function next_day at 0x798f068249a0> = clock.next_day\n +  and   1 = datetime.date(2023, 1, 31).month",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is already confirmed as the cause; fixing the month\u2011boundary logic will resolve the flaky test.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

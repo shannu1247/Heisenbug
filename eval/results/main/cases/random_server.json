@@ -1,0 +1,111 @@
+{
+ "score": {
+  "case_id": "random_server",
+  "expected": "RANDOMNESS",
+  "verdict": "missed",
+  "outcome": "no_hypotheses",
+  "confirmed": [],
+  "proposed": [],
+  "hypothesis_recall": false,
+  "reproduced": false,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 13,
+  "llm_failures": 7,
+  "llm_degraded": true,
+  "sandbox_runs": 30,
+  "iterations": 0,
+  "duration_s": 50.8,
+  "error": null,
+  "notes": [
+   "Forensics agent failed: forensics: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})",
+   "History agent did not finish within its step limit.",
+   "Baseline: 7/30 failures normally."
+  ],
+  "good": false
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "no_hypotheses",
+  "summary": "No hypotheses were available to test.",
+  "root_causes": [],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": null,
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": null,
+  "runs_used": 30,
+  "llm_calls": 13,
+  "iterations": 0
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "baseline",
+   "failures": 7,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/randomness/test_random.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/randomness/test_random.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb"
+   },
+   "ok": true,
+   "preview": "commit a9cfedb426fe2726f4c2226beb49d8c5975e9c84\nAuthor: shannu1247 <mshanmukhateja1234@gmail.com>\nDate:   2026-11-26 20:48:02 +0530\n\n    Phase 8\n\n--- /dev/null\n+++ b/backend/heisenbug/stats/__init__.py\n@@ -0,0 +1,15 @@\n+\"\"\"Deterministic statistics. The ONLY place where a hypothesis is declared true "
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_log",
+   "arguments": {
+    "max_count": 15
+   },
+   "ok": true,
+   "preview": "Commit history:\nCommit: 9a1ebd59d48df7b05523524e0d2e434584c94eaa\nAuthor: shannu1247\nDate: 2026-11-28 22:06:31+05:30\nMessage: phase 11: live-run fixes\n\n\nCommit: 610f55b117f4a91f6eeacdc2a0f0d18b8f0d7d42\nAuthor: shannu1247\nDate: 2026-11-28 17:52:47+05:30\nMessage: phase 11\n\n\nCommit: f27139233ff426aa1ca1"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": false,
+   "preview": "history: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. Th"
+  }
+ ]
+}

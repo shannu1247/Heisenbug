@@ -1,0 +1,148 @@
+{
+ "score": {
+  "case_id": "hash_names_csv",
+  "expected": "HASH_ORDER",
+  "verdict": "missed",
+  "outcome": "no_hypotheses",
+  "confirmed": [],
+  "proposed": [],
+  "hypothesis_recall": false,
+  "reproduced": false,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 33,
+  "llm_failures": 9,
+  "llm_degraded": true,
+  "sandbox_runs": 30,
+  "iterations": 0,
+  "duration_s": 94.4,
+  "error": null,
+  "notes": [
+   "Forensics agent failed: forensics: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': 'Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6944, Requested 2303. Please try again in 19.26s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}})",
+   "Baseline: 14/30 failures normally."
+  ],
+  "good": false
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "no_hypotheses",
+  "summary": "No hypotheses were available to test.",
+  "root_causes": [],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": null,
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file tests/hashorder/test_sets.py was created in commit a9cfedb (Phase 8, 2026-11-26). No subsequent commits show changes to this file. The test name 'test_names_csv' suggests it tests CSV name ordering, which could be flaky if it depends on hash ordering or set iteration order. Without seeing the actual test code or the code it exercises, I cannot definitively identify which commit introduced flakiness. The only commit that touched this file is a9cfedb, which is the most likely suspect as it introduced the test.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 30,
+  "llm_calls": 33,
+  "iterations": 0
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/hashorder/test_sets.py::test_names_csv"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/hashorder/test_sets.py::test_names_csv\",\"file\":\"tests/hashorder/test_sets.py\",\"line\":9,\"source\":\"   9  def test_names_csv():\\n  10      assert \\\",\\\".join({\\\"x\\\", \\\"y\\\"}) == \\\"x,y\\\"\",\"fixtures\":[],\"repo_imports\":{\"rand\":\"zoo.rand\"},\"calls\":[],\"state_read\":[],\"state_written\":[],\"clues"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "cihistory.flake_stats",
+   "arguments": {
+    "nodeid": "tests/hashorder/test_sets.py::test_names_csv"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/hashorder/test_sets.py::test_names_csv\",\"known\":false,\"runs\":0,\"note\":\"No CI history for this test.\"}"
+  },
+  {
+   "type": "baseline",
+   "failures": 14,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "path": "tests/hashorder/test_sets.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/hashorder/test_sets.py\",\"start\":1,\"end\":14,\"total_lines\":14,\"text\":\"    1  from zoo import rand\\n    2  \\n    3  \\n    4  def test_first_tag_is_alpha():\\n    5      tags = {\\\"alpha\\\", \\\"beta\\\", \\\"gamma\\\"}\\n    6      assert next(iter(tags)) == \\\"alpha\\\"\\n    7  \\n    8  \\n    9  def t"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/hashorder/test_sets.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/hashorder/test_sets.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb"
+   },
+   "ok": true,
+   "preview": "commit a9cfedb426fe2726f4c2226beb49d8c5975e9c84\nAuthor: shannu1247 <mshanmukhateja1234@gmail.com>\nDate:   2026-11-26 20:48:02 +0530\n\n    Phase 8\n\n--- /dev/null\n+++ b/backend/heisenbug/stats/__init__.py\n@@ -0,0 +1,15 @@\n+\"\"\"Deterministic statistics. The ONLY place where a hypothesis is declared true "
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_log",
+   "arguments": {
+    "max_count": 15
+   },
+   "ok": true,
+   "preview": "Commit history:\nCommit: 9a1ebd59d48df7b05523524e0d2e434584c94eaa\nAuthor: shannu1247\nDate: 2026-11-28 22:06:31+05:30\nMessage: phase 11: live-run fixes\n\n\nCommit: 610f55b117f4a91f6eeacdc2a0f0d18b8f0d7d42\nAuthor: shannu1247\nDate: 2026-11-28 17:52:47+05:30\nMessage: phase 11\n\n\nCommit: f27139233ff426aa1ca1"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  }
+ ]
+}

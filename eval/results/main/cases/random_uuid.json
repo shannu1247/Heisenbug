@@ -1,0 +1,148 @@
+{
+ "score": {
+  "case_id": "random_uuid",
+  "expected": "RANDOMNESS",
+  "verdict": "honest_unknown",
+  "outcome": "no_hypotheses",
+  "confirmed": [],
+  "proposed": [],
+  "hypothesis_recall": false,
+  "reproduced": false,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 23,
+  "llm_failures": 9,
+  "llm_degraded": true,
+  "sandbox_runs": 30,
+  "iterations": 0,
+  "duration_s": 77.4,
+  "error": null,
+  "notes": [
+   "Forensics agent failed: forensics: every model is rate limited (rate limited on qwen/qwen3.8-27b: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m8bc1ss4et89hwkj0b2590pq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1377. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\", 'type': 'tokens', 'code': 'rate_limit_exceeded'}})",
+   "Baseline: 3/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "no_hypotheses",
+  "summary": "No hypotheses were available to test.",
+  "root_causes": [],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": null,
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "Test file last touched in a9cfedb (Phase 8), but that commit's diff only shows backend/heisenbug/stats/ additions, not test changes. Subsequent commits (f271392, 610f55b, 9a1ebd5) may have modified the test or its dependencies, but their diffs were not retrieved. An error indicates the 'tests' directory structure may have changed. Without seeing the actual test diff or dependent code changes, the source of flakiness cannot be definitively identified. a9cfedb is the most recent commit associated with the test file.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 30,
+  "llm_calls": 23,
+  "iterations": 0
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/randomness/test_random.py::test_request_id_prefix"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/randomness/test_random.py::test_request_id_prefix\",\"file\":\"tests/randomness/test_random.py\",\"line\":16,\"source\":\"  16  def test_request_id_prefix():  # fails ~6%; uses os.urandom, so a random seed cannot reproduce it\\n  17      assert not rand.request_id().startswith(\\\"0\\\")\",\"fixture"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "path": "src/zoo/rand.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/zoo/rand.py\",\"start\":1,\"end\":23,\"total_lines\":23,\"text\":\"    1  \\\"\\\"\\\"Code that uses randomness without letting tests control it.\\\"\\\"\\\"\\n    2  import random\\n    3  import uuid\\n    4  \\n    5  \\n    6  def make_code() -> str:\\n    7      return str(random.randint(0, 9999))  # bug: not"
+  },
+  {
+   "type": "baseline",
+   "failures": 3,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 15,
+    "path": "tests/randomness/test_random.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/randomness/test_random.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "git.git_log",
+   "arguments": {
+    "max_count": 15
+   },
+   "ok": true,
+   "preview": "Commit history:\nCommit: 9a1ebd59d48df7b05523524e0d2e434584c94eaa\nAuthor: shannu1247\nDate: 2026-11-28 22:06:31+05:30\nMessage: phase 11: live-run fixes\n\n\nCommit: 610f55b117f4a91f6eeacdc2a0f0d18b8f0d7d42\nAuthor: shannu1247\nDate: 2026-11-28 17:52:47+05:30\nMessage: phase 11\n\n\nCommit: f27139233ff426aa1ca1"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb"
+   },
+   "ok": true,
+   "preview": "commit a9cfedb426fe2726f4c2226beb49d8c5975e9c84\nAuthor: shannu1247 <mshanmukhateja1234@gmail.com>\nDate:   2026-11-26 20:48:02 +0530\n\n    Phase 8\n\n--- /dev/null\n+++ b/backend/heisenbug/stats/__init__.py\n@@ -0,0 +1,15 @@\n+\"\"\"Deterministic statistics. The ONLY place where a hypothesis is declared true "
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/randomness/test_random.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  }
+ ]
+}

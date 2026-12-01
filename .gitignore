@@ -23,3 +23,6 @@ frontend/dist/
 .vscode/
 .idea/
 Thumbs.db
+
+# Evaluation run logs (the results themselves are kept)
+eval/results/*.log

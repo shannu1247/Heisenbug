@@ -78,7 +78,7 @@ class GroqProvider:
         try:
             r = await self._client.chat.completions.create(**kwargs)
         except groq.RateLimitError as e:
-            raise RateLimited(str(e)[:200]) from e
+            raise RateLimited(str(e)[:600]) from e  # keeps "per day" vs "per minute"
         except groq.BadRequestError as e:
             if "tool_use_failed" not in str(e) and "output_parse_failed" not in str(e):
                 raise

@@ -24,7 +24,18 @@ resources never released, environment variables or the current folder, network c
 Then call submit_result with:
 - evidence: concrete lines (file, line, snippet, why). Ids E1, E2, ...
 - hypotheses: 1-5 possible root causes. Ids H1, H2, ... Each has a category from
-  {[c.value for c in RootCause]}, a one-sentence statement, the evidence ids that support it,
+  {[c.value for c in RootCause]}. Meaning of each category:
+  ORDER_POLLUTION = another test leaves shared state (globals, class attributes, env vars) behind;
+  TIME = depends on the calendar date or clock VALUE (now(), today(), weekday, month end);
+  TIMEZONE_LOCALE = depends on the machine's timezone or locale (local vs UTC);
+  RANDOMNESS = unseeded random values (random, uuid4, os.urandom);
+  HASH_ORDER = depends on set/dict iteration order (PYTHONHASHSEED);
+  ASYNC_TIMING = depends on SPEED: elapsed-time checks, TTLs, fixed sleeps, races, threads;
+  PARALLEL_CONFLICT = collides with tests running at the same time (fixed files, ports, dbs);
+  RESOURCE_LEAK = takes resources (pool slots, handles, listeners) and never gives them back;
+  ENVIRONMENT = depends on env vars, the current folder or the terminal;
+  EXTERNAL_DEPENDENCY = needs the network or another outside service.
+  Each hypothesis has a one-sentence statement, the evidence ids that support it,
   and a prior (0-1, how likely you think it is). Different hypotheses = different categories.
 Be efficient: usually 2-4 tool calls are enough. Start with codeintel__get_test_context (test
 source, fixtures, called code and clues). If the test reads shared/global state or env vars,

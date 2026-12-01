@@ -17,7 +17,7 @@ import json
 import jsonschema
 from pydantic import BaseModel, Field
 
-from ..domain import ExperimentOutcome, Hypothesis, PlannedExperiment
+from ..domain import CodeEvidence, ExperimentOutcome, Hypothesis, PlannedExperiment
 from ..llm import LLMGateway
 
 SYSTEM = """You design experiments for a flaky-test investigation.
@@ -33,7 +33,12 @@ Rules:
   only appear together, e.g. a far-ahead or far-behind timezone (Pacific/Kiritimati,
   Pacific/Pago_Pago) PLUS a clock near midnight UTC.
 - Times near midnight, month end, year end, weekends and DST changes are the most revealing.
-- At most one experiment per hypothesis. Use 30 runs unless told otherwise."""
+- At most one experiment per hypothesis. Use 30 runs unless told otherwise.
+- Use the code evidence: if it names the test that writes the shared state, put exactly
+  that test in "preceding". Never guess unrelated tests.
+- goal "fail" (normal): the test usually passes; design changes that make it FAIL.
+  goal "pass": the test fails EVERY time in the sandbox; design changes that should make it
+  PASS if the hypothesis is true (e.g. freeze the clock on a weekday, enable the network)."""
 
 
 class DesignerInput(BaseModel):
@@ -43,6 +48,8 @@ class DesignerInput(BaseModel):
     known_tests: list[str] = Field(default_factory=list, max_length=60)
     runs_left: int
     past: list[ExperimentOutcome] = Field(default_factory=list)
+    evidence: list[CodeEvidence] = Field(default_factory=list, max_length=12)
+    goal: str = Field("fail", pattern="^(fail|pass)$")
 
 
 class DesignerPlan(BaseModel):
@@ -97,7 +104,11 @@ def check_plan(inp: DesignerInput, plan: DesignerPlan) -> list[str]:
 def _compact(inp: DesignerInput) -> str:
     return json.dumps({
         "target": inp.target,
-        "hypotheses": [{"id": h.id, "category": h.category, "statement": h.statement}
+        "goal": inp.goal,
+        "hypotheses": [{"id": h.id, "category": h.category, "statement": h.statement,
+                        "evidence": [{"file": e.file, "line": e.line, "snippet": e.snippet,
+                                      "why": e.why} for e in inp.evidence
+                                     if e.id in h.evidence_ids]}
                        for h in inp.hypotheses],
         "catalog": [{"kind": c["kind"], "description": c["description"],
                      "params_schema": c["params_schema"]} for c in inp.catalog],

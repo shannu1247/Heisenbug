@@ -1,0 +1,335 @@
+{
+ "score": {
+  "case_id": "timing_ttl",
+  "expected": "ASYNC_TIMING",
+  "verdict": "wrong",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "TIME"
+  ],
+  "proposed": [
+   "ENVIRONMENT",
+   "TIME"
+  ],
+  "hypothesis_recall": false,
+  "reproduced": false,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 39,
+  "llm_failures": 13,
+  "llm_degraded": true,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 378.5,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": false
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "TIME",
+    "statement": "The test asserts a cache entry is still fresh after a real-time CPU workload, so on slow or loaded machines busy() takes longer than the 0.12 s TTL and the entry expires, failing the assertion intermittently.",
+    "evidence_ids": [
+     "E1",
+     "E2",
+     "E3",
+     "E4"
+    ],
+    "prior": 0.85,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [
+   "H2"
+  ],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [],
+   "perturbations": [
+    {
+     "kind": "cpu_limit",
+     "params": {
+      "cpus": 0.2
+     }
+    }
+   ],
+   "failures": 27,
+   "runs": 30,
+   "deterministic": false,
+   "message": "AssertionError: assert None == 'v'\n +  where None = get('k')\n +    where get = <zoo.work.TTLCache object at 0x7f9dd5d1c200>.get"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file tests/timing/test_timing.py was introduced in commit a9cfedb (Phase 8, 2026-11-26). No subsequent commits in the history (9a1ebd5, 610f55b, f271392) show modifications to this specific test file. The flakiness is likely inherent to the test logic (timing-based) introduced in a9cfedb, as no later changes to the file are visible in the provided history.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 60,
+  "llm_calls": 39,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/timing/test_timing.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/timing/test_timing.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb"
+   },
+   "ok": true,
+   "preview": "commit a9cfedb426fe2726f4c2226beb49d8c5975e9c84\nAuthor: shannu1247 <mshanmukhateja1234@gmail.com>\nDate:   2026-11-26 20:48:02 +0530\n\n    Phase 8\n\n--- /dev/null\n+++ b/backend/heisenbug/stats/__init__.py\n@@ -0,0 +1,15 @@\n+\"\"\"Deterministic statistics. The ONLY place where a hypothesis is declared true "
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/timing/test_timing.py::test_cache_entry_still_fresh"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/timing/test_timing.py::test_cache_entry_still_fresh\",\"file\":\"tests/timing/test_timing.py\",\"line\":33,\"source\":\"  33  def test_cache_entry_still_fresh():\\n  34      cache = work.TTLCache(ttl=0.12)\\n  35      cache.set(\\\"k\\\", \\\"v\\\")\\n  36      work.busy()\\n  37      assert cache.get(\\\""
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "path": "src/zoo/work.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/zoo/work.py\",\"start\":1,\"end\":30,\"total_lines\":30,\"text\":\"    1  \\\"\\\"\\\"CPU work and timing-sensitive helpers.\\\"\\\"\\\"\\n    2  import hashlib\\n    3  import time\\n    4  \\n    5  _DATA = b\\\"x\\\" * 40_000_000\\n    6  \\n    7  \\n    8  def busy(n: int = 2_000_000) -> int:\\n    9      \\\"\\\"\\\"Abo"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_log",
+   "arguments": {
+    "max_count": 15
+   },
+   "ok": true,
+   "preview": "Commit history:\nCommit: 9a1ebd59d48df7b05523524e0d2e434584c94eaa\nAuthor: shannu1247\nDate: 2026-11-28 22:06:31+05:30\nMessage: phase 11: live-run fixes\n\n\nCommit: 610f55b117f4a91f6eeacdc2a0f0d18b8f0d7d42\nAuthor: shannu1247\nDate: 2026-11-28 17:52:47+05:30\nMessage: phase 11\n\n\nCommit: f27139233ff426aa1ca1"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "cihistory.flake_stats",
+   "arguments": {
+    "nodeid": "tests/timing/test_timing.py::test_cache_entry_still_fresh"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/timing/test_timing.py::test_cache_entry_still_fresh\",\"known\":false,\"runs\":0,\"note\":\"No CI history for this test.\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 4,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "path": "tests/timing/test_timing.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/timing/test_timing.py\",\"start\":1,\"end\":37,\"total_lines\":37,\"text\":\"    1  import asyncio\\n    2  import threading\\n    3  import time\\n    4  \\n    5  from zoo import work\\n    6  \\n    7  \\n    8  def test_background_job_finishes():\\n    9      done = threading.Event()\\n   10      th"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 5,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "tests/timing/test_timing.py",
+      "id": "E1",
+      "line": 34,
+      "snippet": "cache = work.TTLCache(ttl=0.12)",
+      "why": "The cache entry expires 120 ms after set(); the test's correctness depends on the following busy() call finishing within that wall-clock window."
+     },
+     {
+      "file": "tests/timing/test_timing.py",
+      "id": "E2",
+      "line": 36,
+      "snippet": "work.busy()",
+      "why": "busy() is pure-Python CPU work (~40 ms on a fast laptop) with no upper bound; on a slow/loaded CI runner it can easily exceed 120 ms, making the entry stale."
+     },
+     {
+      "file": "src/zoo/work.py",
+      "id": "E3",
+      "line": 28,
+      "snippet": "if item is None or time.monotonic() - item[0] > self.ttl:",
+      "why": "get() compares real elapsed monotonic time against the fixed ttl; any delay between set() and get() beyond 0.12 s returns None, failing the assertion."
+     },
+     {
+      "file": "src/zoo/work.py",
+      "id": "E4",
+      "line": 10,
+      "snippet": "return sum(range(n))",
+      "why": "Duration of busy() scales with machine speed and system load (GIL held, but CPU throttling/other processes still slow it), so the elapsed time is nondeterministic."
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "TIME",
+      "evidence_ids": [
+       "E1",
+       "E2",
+       "E3",
+       "E4"
+      ],
+      "id": "H1",
+      "prior": 0.85,
+      "statement": "The test asserts a cache entry is still fresh after a real-time CPU workload, so on slow or loaded machines busy() takes longer than the 0.12 s TTL and the entry expires, failing the assertion intermittently."
+     },
+     {
+      "category": "ENVIRONMENT",
+      "evidence_ids": [
+       "E2",
+       "E3"
+      ],
+      "id": "H2",
+      "prior": 0.1,
+      "statement": "CI runners with CPU throttling, shared cores, or high load make busy() exceed the 120 ms TTL, so the test passes locally but flakes in the environment."
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 has the highest prior (0.85) and directly explains the flake via real-time TTL expiry; testing it first is the cheapest way to confirm the root cause.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "The test asserts a cache entry is fresh after a real-time CPU workload. On a CPU-starved machine, busy() takes longer than the 0.12 s TTL, causing the entry to expire. Limiting the container to 20% of one core maximizes the chance the workload exceeds the TTL, testing the timing-race hypothesis.",
+     "perturbations": [
+      {
+       "kind": "cpu_limit",
+       "params": {
+        "cpus": 0.2
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "cpu_limit",
+     "params": {
+      "cpus": 0.2
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 27,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": false,
+   "reason": "fails 27/30 with the change vs 0/30 normally (p=4.6e-14)",
+   "message": "AssertionError: assert None == 'v'\n +  where None = get('k')\n +    where get = <zoo.work.TTLCache object at 0x7f9dd5d1c200>.get",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is confirmed: limiting CPU makes the test fail 27/30 vs 0/30 baseline, proving the real-time TTL assertion is the root cause.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

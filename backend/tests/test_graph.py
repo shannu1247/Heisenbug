@@ -140,10 +140,48 @@ async def test_rejected_fix_is_not_applied():
 
 # ------------------------------------------------------------------ early exits
 
-async def test_broken_test_stops_without_any_llm_call():
+SUP_REPORT = J({"action": "report", "hypothesis_ids": [], "rationale": "nothing left"})
+
+
+async def test_always_failing_test_where_nothing_helps_is_broken():
+    """Fails every run; the experiment looks for a change that makes it PASS; none does."""
     graph = build_graph(InMemorySaver())
-    _, out = await start(graph, request(), services(FakeLab(broken=True), []))
-    assert out["report"]["outcome"] == "broken_not_flaky" and out["llm_calls"] == 0
+    design = J({"experiments": [{"hypothesis_id": "H2", "runs": 30, "why": "weekday clock",
+                                 "perturbations": [{"kind": "freeze_clock",
+                                                    "params": {"at": "2026-03-10T12:00:00"}}]}]})
+    sup = J({"action": "experiment", "hypothesis_ids": ["H2"], "rationale": "try"})
+    _, out = await start(graph, request(), services(FakeLab(broken=True), [sup, design,
+                                                                           SUP_REPORT]))
+    assert out["report"]["outcome"] == "broken_not_flaky"
+    assert out["outcomes"][0]["direction"] == "decrease"
+
+
+async def test_always_failing_test_that_passes_with_network_has_a_root_cause():
+    """The sandbox has no network, so a network test fails EVERY run: that is not 'broken'."""
+    graph = build_graph(InMemorySaver())
+    hyps = [Hypothesis(id="H1", category="EXTERNAL_DEPENDENCY", statement="needs network",
+                       prior=0.8)]
+    design = J({"experiments": [{"hypothesis_id": "H1", "runs": 30, "why": "network on",
+                                 "perturbations": [{"kind": "network",
+                                                    "params": {"enabled": True}}]}]})
+    sup = J({"action": "experiment", "hypothesis_ids": ["H1"], "rationale": "try"})
+    svc = services(FakeLab(broken=True), [sup, design, SUP_REPORT])
+    cfg, out = await start(graph, request(hyps=hyps), svc)
+    assert out["__interrupt__"][0].value["kind"] == "enable_network"
+    final = await graph.ainvoke(Command(resume={"decision": "approve"}), cfg, context=svc)
+    assert final["report"]["outcome"] == "root_cause_found"
+    assert final["reproduction"]["perturbations"][0]["kind"] == "network"
+
+
+async def test_a_wrong_polluter_guess_does_not_refute_order_pollution():
+    graph = build_graph(InMemorySaver())
+    design = J({"experiments": [{"hypothesis_id": "H1", "preceding": ["tests/c.py::other"],
+                                 "runs": 30, "why": "guess"}]})
+    sup = J({"action": "experiment", "hypothesis_ids": ["H1"], "rationale": "try"})
+    _, out = await start(graph, request(), services(FakeLab(), [sup, design, SUP_REPORT]))
+    assert out["outcomes"][0]["verdict"] == "inconclusive"
+    assert "find_polluter" in out["outcomes"][0]["reason"]
+    assert out["hypotheses"]["H1"]["status"] == "inconclusive"
 
 
 async def test_unknown_target_fails_cleanly():
@@ -215,7 +253,7 @@ async def test_budget_gate_asks_before_spending_more():
 async def test_lab_hiccup_is_retried_automatically():
     graph = build_graph(InMemorySaver())
     lab = FakeLab(lab_error_once=True, broken=True)
-    _, out = await start(graph, request(), services(lab, []))
+    _, out = await start(graph, request(max_iterations=1), services(lab, [SUP_REPORT]))
     assert out["report"]["outcome"] == "broken_not_flaky"
     assert len(lab.experiments) == 2  # first try failed (LabError), retry succeeded
 

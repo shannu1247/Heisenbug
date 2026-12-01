@@ -1,0 +1,400 @@
+{
+ "score": {
+  "case_id": "timing_thread",
+  "expected": "ASYNC_TIMING",
+  "verdict": "correct_plus_extra",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "ASYNC_TIMING",
+   "ENVIRONMENT"
+  ],
+  "proposed": [
+   "ASYNC_TIMING",
+   "ENVIRONMENT"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": false,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 33,
+  "llm_failures": 12,
+  "llm_degraded": true,
+  "sandbox_runs": 90,
+  "iterations": 3,
+  "duration_s": 630.4,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally.",
+   "More than one cause confirmed: ['H1', 'H2']."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "ASYNC_TIMING",
+    "statement": "The test sleeps a fixed 0.15 s instead of waiting on the threading.Event, so on a loaded or slow machine the background hash thread may not finish in time and done.is_set() is still False.",
+    "evidence_ids": [
+     "E1",
+     "E2",
+     "E3",
+     "E4"
+    ],
+    "prior": 0.9,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   },
+   {
+    "id": "H2",
+    "category": "ENVIRONMENT",
+    "statement": "CI machines with high CPU contention or slower hardware make the ~30 ms hash job take longer, intermittently exceeding the fixed 150 ms wait window.",
+    "evidence_ids": [
+     "E1",
+     "E4"
+    ],
+    "prior": 0.3,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X21"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": {
+   "hypothesis_id": "H2",
+   "experiment_id": "X21",
+   "preceding": [],
+   "perturbations": [
+    {
+     "kind": "cpu_limit",
+     "params": {
+      "cpus": 0.1
+     }
+    }
+   ],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "assert False\n +  where False = is_set()\n +    where is_set = <threading.Event at 0x730b44e9bbc0: unset>.is_set"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file tests/timing/test_timing.py was introduced in commit a9cfedb (Phase 8, 2026-11-26). Subsequent commits (f271392, 610f55b, 9a1ebd5) made changes to the codebase but the diff for a9cfedb only shows new stats module files, not the test file itself. The test 'test_background_job_finishes' is timing-sensitive and likely flaky due to background job completion timing. The commit that introduced the test file is the primary suspect, as it established the timing-dependent test logic. No other commits show direct modifications to the test file in the provided history.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 90,
+  "llm_calls": 33,
+  "iterations": 3
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/timing/test_timing.py::test_background_job_finishes"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/timing/test_timing.py::test_background_job_finishes\",\"file\":\"tests/timing/test_timing.py\",\"line\":8,\"source\":\"   8  def test_background_job_finishes():\\n   9      done = threading.Event()\\n  10      threading.Thread(target=lambda: (work.hash_job(), done.set())).start()\\n  11      tim"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "path": "src/zoo/work.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/zoo/work.py\",\"start\":1,\"end\":30,\"total_lines\":30,\"text\":\"    1  \\\"\\\"\\\"CPU work and timing-sensitive helpers.\\\"\\\"\\\"\\n    2  import hashlib\\n    3  import time\\n    4  \\n    5  _DATA = b\\\"x\\\" * 40_000_000\\n    6  \\n    7  \\n    8  def busy(n: int = 2_000_000) -> int:\\n    9      \\\"\\\"\\\"Abo"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "cihistory.flake_stats",
+   "arguments": {
+    "nodeid": "tests/timing/test_timing.py::test_background_job_finishes"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/timing/test_timing.py::test_background_job_finishes\",\"known\":false,\"runs\":0,\"note\":\"No CI history for this test.\"}"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "tests/timing/test_timing.py",
+      "id": "E1",
+      "line": 11,
+      "snippet": "time.sleep(0.15)  # bug: waits a fixed time instead of done.wait()",
+      "why": "The test waits a fixed 150 ms for a background thread to finish instead of waiting on the threading.Event, so the assertion races against the thread's completion time."
+     },
+     {
+      "file": "tests/timing/test_timing.py",
+      "id": "E2",
+      "line": 10,
+      "snippet": "threading.Thread(target=lambda: (work.hash_job(), done.set())).start()",
+      "why": "Starts a background thread that does ~30 ms of CPU work (hashlib.sha256 over 40 MB, GIL-releasing) and is never joined; its completion time varies with machine load."
+     },
+     {
+      "file": "tests/timing/test_timing.py",
+      "id": "E3",
+      "line": 12,
+      "snippet": "assert done.is_set()",
+      "why": "Fails if the thread has not yet called done.set() by the time the fixed sleep expires \u2014 a pure timing race."
+     },
+     {
+      "file": "src/zoo/work.py",
+      "id": "E4",
+      "line": 15,
+      "snippet": "return hashlib.sha256(_DATA).hexdigest()",
+      "why": "hash_job hashes 40 MB of data (~30 ms); under CI load, GC, or slow hardware this can exceed the 150 ms budget, making the race intermittent."
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "ASYNC_TIMING",
+      "evidence_ids": [
+       "E1",
+       "E2",
+       "E3",
+       "E4"
+      ],
+      "id": "H1",
+      "prior": 0.9,
+      "statement": "The test sleeps a fixed 0.15 s instead of waiting on the threading.Event, so on a loaded or slow machine the background hash thread may not finish in time and done.is_set() is still False."
+     },
+     {
+      "category": "ENVIRONMENT",
+      "evidence_ids": [
+       "E1",
+       "E4"
+      ],
+      "id": "H2",
+      "prior": 0.3,
+      "statement": "CI machines with high CPU contention or slower hardware make the ~30 ms hash job take longer, intermittently exceeding the fixed 150 ms wait window."
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/timing/test_timing.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/timing/test_timing.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb"
+   },
+   "ok": true,
+   "preview": "commit a9cfedb426fe2726f4c2226beb49d8c5975e9c84\nAuthor: shannu1247 <mshanmukhateja1234@gmail.com>\nDate:   2026-11-26 20:48:02 +0530\n\n    Phase 8\n\n--- /dev/null\n+++ b/backend/heisenbug/stats/__init__.py\n@@ -0,0 +1,15 @@\n+\"\"\"Deterministic statistics. The ONLY place where a hypothesis is declared true "
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_log",
+   "arguments": {
+    "max_count": 15
+   },
+   "ok": true,
+   "preview": "Commit history:\nCommit: 9a1ebd59d48df7b05523524e0d2e434584c94eaa\nAuthor: shannu1247\nDate: 2026-11-28 22:06:31+05:30\nMessage: phase 11: live-run fixes\n\n\nCommit: 610f55b117f4a91f6eeacdc2a0f0d18b8f0d7d42\nAuthor: shannu1247\nDate: 2026-11-28 17:52:47+05:30\nMessage: phase 11\n\n\nCommit: f27139233ff426aa1ca1"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1",
+    "H2"
+   ],
+   "rationale": "H1 (fixed sleep vs Event wait) is the most likely root cause; H2 is a plausible environmental amplifier. Run a targeted experiment that reproduces the race under load to confirm H1 and rule out H2.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "H1: fixed 0.15 s sleep too short for background hash thread on slow machine. cpu_limit 0.2 simulates a loaded/slow machine, making the ~30 ms hash job exceed the 150 ms window so done.is_set() is False. 30 runs to catch intermittent failure.",
+     "perturbations": [
+      {
+       "kind": "cpu_limit",
+       "params": {
+        "cpus": 0.2
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "cpu_limit",
+     "params": {
+      "cpus": 0.2
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 21,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": false,
+   "reason": "fails 21/30 with the change vs 0/30 normally (p=1.8e-09)",
+   "message": "assert False\n +  where False = is_set()\n +    where is_set = <threading.Event at 0x7f6f91e865d0: unset>.is_set",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H2"
+   ],
+   "rationale": "H2 is the only remaining open hypothesis; testing it can confirm if environment load causes the flakiness.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X21",
+     "hypothesis_id": "H2",
+     "preceding": [],
+     "runs": 30,
+     "why": "H1 already confirmed CPU contention causes the 150ms window to be exceeded. This experiment verifies the mechanism by limiting CPU to 0.1 cores (10%) to make the ~30ms hash job take significantly longer, ensuring it reliably exceeds the 150ms wait window.",
+     "perturbations": [
+      {
+       "kind": "cpu_limit",
+       "params": {
+        "cpus": 0.1
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X21",
+   "hypothesis_id": "H2",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X21",
+   "hypothesis_id": "H2",
+   "perturbations": [
+    {
+     "kind": "cpu_limit",
+     "params": {
+      "cpus": 0.1
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "assert False\n +  where False = is_set()\n +    where is_set = <threading.Event at 0x730b44e9bbc0: unset>.is_set",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 3,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "Both hypotheses are already confirmed; H1 pinpoints the exact test bug (fixed sleep), so fixing it should resolve the flakiness.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

@@ -1,0 +1,262 @@
+{
+ "score": {
+  "case_id": "order_counter",
+  "expected": "ORDER_POLLUTION",
+  "verdict": "correct",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "ORDER_POLLUTION"
+  ],
+  "proposed": [
+   "ORDER_POLLUTION"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": true,
+  "polluter_correct": true,
+  "fix_verified": null,
+  "llm_calls": 20,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 67.0,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "ORDER_POLLUTION",
+    "statement": "The test fails when another test creates a Counter instance before this test runs, leaving Counter.instances > 0.",
+    "evidence_ids": [
+     "E1",
+     "E2",
+     "E3",
+     "E4"
+    ],
+    "prior": 0.9,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [
+    "tests/order/test_counter.py::test_create_counter"
+   ],
+   "perturbations": [],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "assert 1 == 0\n +  where 1 = Counter.instances"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The only recent change affecting the flaky test is commit a9cfedb, which modified the test file itself. No other commits touched the test or its implementation, so this commit is the primary suspect for introducing the flakiness.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 60,
+  "llm_calls": 20,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/order/test_counter.py::test_counter_starts_at_zero"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/order/test_counter.py::test_counter_starts_at_zero\",\"file\":\"tests/order/test_counter.py\",\"line\":4,\"source\":\"   4  def test_counter_starts_at_zero():\\n   5      assert Counter.instances == 0\",\"fixtures\":[],\"repo_imports\":{\"Counter\":\"zoo.state.Counter\"},\"calls\":[],\"state_read\":[\"zoo.s"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/order/test_counter.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/order/test_counter.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "end": 200,
+    "path": "zoo/state.py",
+    "start": 1
+   },
+   "ok": false,
+   "preview": "ERROR: file not found: 'zoo/state.py'"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "codeintel.search_code",
+   "arguments": {
+    "glob": "**/state.py",
+    "pattern": "class Counter"
+   },
+   "ok": true,
+   "preview": "{\"matches\":[{\"file\":\"src/zoo/state.py\",\"line\":17,\"text\":\"class Counter:\"}],\"truncated\":false,\"files_searched\":1}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "src/order/counter.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/order/counter.py\",\"commits\":[],\"note\":\"No commits touch this path (new or untracked file).\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 4,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "end": 200,
+    "path": "src/zoo/state.py",
+    "start": 1
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/zoo/state.py\",\"start\":1,\"end\":29,\"total_lines\":29,\"text\":\"    1  \\\"\\\"\\\"Global state that tests can accidentally share (order pollution).\\\"\\\"\\\"\\n    2  import os\\n    3  \\n    4  CACHE: dict[str, str] = {}\\n    5  SETTINGS = {\\\"debug\\\": False}\\n    6  REGISTRY: list[str] = []\\n    7  \\n "
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "submit_result",
+   "arguments": {
+    "summary": "The only recent change affecting the flaky test is commit a9cfedb, which modified the test file itself. No other commits touched the test or its implementation, so this commit is the primary suspect for introducing the flakiness.",
+    "suspect_commits": [
+     "a9cfedb"
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 6,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "Run the test with and without a preceding Counter creation to see if prior instances cause the failure.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [
+      "tests/order/test_counter.py::test_create_counter"
+     ],
+     "runs": 30,
+     "why": "If another test creates a Counter before this test, Counter.instances may be >0 causing failure.",
+     "perturbations": [],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [],
+   "preceding": [
+    "tests/order/test_counter.py::test_create_counter"
+   ],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "assert 1 == 0\n +  where 1 = Counter.instances",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is confirmed as the cause; propose fixing the order pollution issue.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

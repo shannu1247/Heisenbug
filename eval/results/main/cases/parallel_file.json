@@ -1,0 +1,469 @@
+{
+ "score": {
+  "case_id": "parallel_file",
+  "expected": "PARALLEL_CONFLICT",
+  "verdict": "correct_plus_extra",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "ASYNC_TIMING",
+   "PARALLEL_CONFLICT"
+  ],
+  "proposed": [
+   "ASYNC_TIMING",
+   "PARALLEL_CONFLICT"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": true,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 42,
+  "llm_failures": 12,
+  "llm_degraded": true,
+  "sandbox_runs": 90,
+  "iterations": 3,
+  "duration_s": 487.8,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally.",
+   "More than one cause confirmed: ['H1', 'H2']."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "PARALLEL_CONFLICT",
+    "statement": "test_export_report_a and test_export_report_b both use the fixed shared file /tmp/zoo_export.txt, so when they run in parallel the other test appends to the file during the 1.5s sleep and the exact-content assertion fails.",
+    "evidence_ids": [
+     "E1",
+     "E2",
+     "E4",
+     "E5",
+     "E6",
+     "E7"
+    ],
+    "prior": 0.9,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   },
+   {
+    "id": "H2",
+    "category": "ASYNC_TIMING",
+    "statement": "The fixed time.sleep(1.5) creates a race window whose outcome depends on scheduler timing, so the test only fails when the parallel sibling's write lands inside that window.",
+    "evidence_ids": [
+     "E3",
+     "E4"
+    ],
+    "prior": 0.3,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X21"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [],
+   "perturbations": [
+    {
+     "kind": "parallel",
+     "params": {
+      "with": [
+       "tests/parallel/test_export_b.py::test_export_report_b"
+      ]
+     }
+    }
+   ],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/zoo_export.txt'"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file tests/parallel/test_export_a.py was introduced in commit a9cfedb (Phase 8). Subsequent commits (f271392, 610f55b, 9a1ebd5) modified the codebase but the specific test file history only shows its creation. Without seeing the actual test content or the code it exercises (likely export/report functionality), it's hard to pinpoint the exact source of flakiness. The test was created in a single commit, so any flakiness is likely inherent to the test design or the code it tests, rather than introduced by a later change to the test file itself.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 90,
+  "llm_calls": 42,
+  "iterations": 3
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/parallel/test_export_a.py::test_export_report_a"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/parallel/test_export_a.py::test_export_report_a\",\"file\":\"tests/parallel/test_export_a.py\",\"line\":9,\"source\":\"   9  def test_export_report_a():\\n  10      try:\\n  11          with REPORT.open(\\\"a\\\") as fh:\\n  12              fh.write(\\\"A\\\\n\\\")\\n  13          time.sleep(1.5)\\n  14    "
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "path": "tests/parallel/test_export_a.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/parallel/test_export_a.py\",\"start\":1,\"end\":35,\"total_lines\":35,\"text\":\"    1  import socket\\n    2  import sqlite3\\n    3  import time\\n    4  from pathlib import Path\\n    5  \\n    6  REPORT = Path(\\\"/tmp/zoo_export.txt\\\")  # bug: fixed shared path instead of tmp_path\\n    7  \\n    8"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.search_code",
+   "arguments": {
+    "pattern": "zoo_export"
+   },
+   "ok": true,
+   "preview": "{\"matches\":[{\"file\":\"tests/parallel/test_export_a.py\",\"line\":6,\"text\":\"REPORT = Path(\\\"/tmp/zoo_export.txt\\\")  # bug: fixed shared path instead of tmp_path\"},{\"file\":\"tests/parallel/test_export_b.py\",\"line\":6,\"text\":\"REPORT = Path(\\\"/tmp/zoo_export.txt\\\")\"}],\"truncated\":false,\"files_searched\":30}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "path": "tests/parallel/test_export_b.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/parallel/test_export_b.py\",\"start\":1,\"end\":35,\"total_lines\":35,\"text\":\"    1  import socket\\n    2  import sqlite3\\n    3  import time\\n    4  from pathlib import Path\\n    5  \\n    6  REPORT = Path(\\\"/tmp/zoo_export.txt\\\")\\n    7  \\n    8  \\n    9  def test_export_report_b():\\n   10 "
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 4,
+   "tool": "cihistory.flake_stats",
+   "arguments": {
+    "nodeid": "tests/parallel/test_export_a.py::test_export_report_a"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/parallel/test_export_a.py::test_export_report_a\",\"known\":false,\"runs\":0,\"note\":\"No CI history for this test.\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/parallel/test_export_a.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/parallel/test_export_a.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb"
+   },
+   "ok": true,
+   "preview": "commit a9cfedb426fe2726f4c2226beb49d8c5975e9c84\nAuthor: shannu1247 <mshanmukhateja1234@gmail.com>\nDate:   2026-11-26 20:48:02 +0530\n\n    Phase 8\n\n--- /dev/null\n+++ b/backend/heisenbug/stats/__init__.py\n@@ -0,0 +1,15 @@\n+\"\"\"Deterministic statistics. The ONLY place where a hypothesis is declared true "
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_log",
+   "arguments": {
+    "max_count": 15
+   },
+   "ok": true,
+   "preview": "Commit history:\nCommit: 9a1ebd59d48df7b05523524e0d2e434584c94eaa\nAuthor: shannu1247\nDate: 2026-11-28 22:06:31+05:30\nMessage: phase 11: live-run fixes\n\n\nCommit: 610f55b117f4a91f6eeacdc2a0f0d18b8f0d7d42\nAuthor: shannu1247\nDate: 2026-11-28 17:52:47+05:30\nMessage: phase 11\n\n\nCommit: f27139233ff426aa1ca1"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 5,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "tests/parallel/test_export_a.py",
+      "id": "E1",
+      "line": 6,
+      "snippet": "REPORT = Path(\"/tmp/zoo_export.txt\")  # bug: fixed shared path instead of tmp_path",
+      "why": "Fixed absolute path shared across parallel test workers; any other test using the same file corrupts this test's data."
+     },
+     {
+      "file": "tests/parallel/test_export_a.py",
+      "id": "E2",
+      "line": 11,
+      "snippet": "with REPORT.open(\"a\") as fh: fh.write(\"A\\n\")",
+      "why": "Opens the shared file in append mode, so concurrent writes from other tests accumulate in the same file."
+     },
+     {
+      "file": "tests/parallel/test_export_a.py",
+      "id": "E3",
+      "line": 13,
+      "snippet": "time.sleep(1.5)",
+      "why": "Fixed sleep instead of waiting for a condition; the window during which the file is vulnerable to concurrent writes is timing-dependent."
+     },
+     {
+      "file": "tests/parallel/test_export_a.py",
+      "id": "E4",
+      "line": 14,
+      "snippet": "assert REPORT.read_text() == \"A\\n\"  # someone else wrote into \"our\" report",
+      "why": "Asserts exact file content; fails if another test appended to the same file during the sleep window."
+     },
+     {
+      "file": "tests/parallel/test_export_b.py",
+      "id": "E5",
+      "line": 6,
+      "snippet": "REPORT = Path(\"/tmp/zoo_export.txt\")",
+      "why": "Sibling test module uses the exact same fixed path, so test_export_report_b writes 'B\\n' into the same file."
+     },
+     {
+      "file": "tests/parallel/test_export_b.py",
+      "id": "E6",
+      "line": 11,
+      "snippet": "with REPORT.open(\"a\") as fh: fh.write(\"B\\n\")",
+      "why": "Appends 'B\\n' to the shared file; if it runs concurrently with test A, A's read sees 'A\\nB\\n' or 'B\\n' and the assertion fails."
+     },
+     {
+      "file": "tests/parallel/test_export_a.py",
+      "id": "E7",
+      "line": 16,
+      "snippet": "REPORT.unlink(missing_ok=True)",
+      "why": "Deletes the shared file in finally; if test B is mid-write when A unlinks, B's subsequent read/write can also fail (cross-test interference)."
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "PARALLEL_CONFLICT",
+      "evidence_ids": [
+       "E1",
+       "E2",
+       "E4",
+       "E5",
+       "E6",
+       "E7"
+      ],
+      "id": "H1",
+      "prior": 0.9,
+      "statement": "test_export_report_a and test_export_report_b both use the fixed shared file /tmp/zoo_export.txt, so when they run in parallel the other test appends to the file during the 1.5s sleep and the exact-content assertion fails."
+     },
+     {
+      "category": "ASYNC_TIMING",
+      "evidence_ids": [
+       "E3",
+       "E4"
+      ],
+      "id": "H2",
+      "prior": 0.3,
+      "statement": "The fixed time.sleep(1.5) creates a race window whose outcome depends on scheduler timing, so the test only fails when the parallel sibling's write lands inside that window."
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1",
+    "H2"
+   ],
+   "rationale": "No experiments have been run yet. H1 (shared file conflict) is the most likely cause; H2 (timing race) is a related mechanism. Running both in parallel will confirm the root cause.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "Run the target concurrently with its sibling test_export_report_b (the other writer of /tmp/zoo_export.txt). If the shared-file race is real, the sibling's append during the 1.5s sleep will corrupt the exact-content assertion.",
+     "perturbations": [
+      {
+       "kind": "parallel",
+       "params": {
+        "with": [
+         "tests/parallel/test_export_b.py::test_export_report_b"
+        ]
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "parallel",
+     "params": {
+      "with": [
+       "tests/parallel/test_export_b.py::test_export_report_b"
+      ]
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/zoo_export.txt'",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H2"
+   ],
+   "rationale": "H2 is the only remaining open hypothesis; testing it can confirm whether timing alone causes the flakiness.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X21",
+     "hypothesis_id": "H2",
+     "preceding": [],
+     "runs": 30,
+     "why": "H1 confirmed the sibling test_export_report_b is the polluter. H2 posits the failure is a timing race dependent on scheduler load. Limiting CPU to 20% stretches the sleep(1.5) window and increases the chance the sibling's write lands inside it, making the race deterministic.",
+     "perturbations": [
+      {
+       "kind": "parallel",
+       "params": {
+        "with": [
+         "tests/parallel/test_export_b.py::test_export_report_b"
+        ]
+       }
+      },
+      {
+       "kind": "cpu_limit",
+       "params": {
+        "cpus": 0.2
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X21",
+   "hypothesis_id": "H2",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X21",
+   "hypothesis_id": "H2",
+   "perturbations": [
+    {
+     "kind": "parallel",
+     "params": {
+      "with": [
+       "tests/parallel/test_export_b.py::test_export_report_b"
+      ]
+     }
+    },
+    {
+     "kind": "cpu_limit",
+     "params": {
+      "cpus": 0.2
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/zoo_export.txt'",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 3,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is confirmed: the shared fixed file /tmp/zoo_export.txt causes a parallel conflict; the fix is to use a unique temp file per test.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

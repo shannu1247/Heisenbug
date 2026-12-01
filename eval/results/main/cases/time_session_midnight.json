@@ -1,0 +1,346 @@
+{
+ "score": {
+  "case_id": "time_session_midnight",
+  "expected": "TIME",
+  "verdict": "correct",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "TIME"
+  ],
+  "proposed": [
+   "TIME",
+   "TIMEZONE_LOCALE"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": true,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 16,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 90,
+  "iterations": 2,
+  "duration_s": 53.6,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "TIME",
+    "statement": "The test fails when run close to midnight because session_expiry returns 23:59:59 of the current day, making the remaining time less than one hour.",
+    "evidence_ids": [
+     "E1",
+     "E2"
+    ],
+    "prior": 0.85,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [
+   "H2"
+  ],
+  "inconclusive": [],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [],
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-12-31T23:59:30Z",
+      "tick": false
+     }
+    }
+   ],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "assert (datetime.datetime(2023, 12, 31, 23, 59, 59) - datetime.datetime(2023, 12, 31, 23, 59, 30)) >= datetime.timedelta(seconds=3600)\n +  where datetime.datetime(2023, 12, 31, 23, 59, 59) = <function session_expiry at 0x744ffdd947c0>()\n +    where <function session_expiry at 0x744ffdd947c0> = clock.session_expiry\n +  and   datetime.datetime(2023, 12, 31, 23, 59, 30) = <built-in method now of type object at 0x744ffec48b20>()\n +    where <built-in method now of type object at 0x744ffec48b20> = datetime.now\n +  and   datetime.timedelta(seconds=3600) = timedelta(hours=1)"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The test file tests/time/test_clock.py was last modified in commit a9cfedb (Phase 8) on 2026-11-26. No other recent commits affecting this test or its related code were found, so this commit is the primary suspect for introducing the flakiness.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 90,
+  "llm_calls": 16,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/time/test_clock.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/time/test_clock.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/time/test_clock.py::test_session_lasts_an_hour"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/time/test_clock.py::test_session_lasts_an_hour\",\"file\":\"tests/time/test_clock.py\",\"line\":15,\"source\":\"  15  def test_session_lasts_an_hour():  # wrong after 23:00\\n  16      assert clock.session_expiry() - datetime.now() >= timedelta(hours=1)\",\"fixtures\":[],\"repo_imports\":{\"clock\":\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/time/test_clock.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/time/__init__.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "src/zoo/clock.py",
+      "id": "E1",
+      "line": 18,
+      "snippet": "return datetime.combine(datetime.now().date(), time(23, 59, 59))",
+      "why": "Uses datetime.now() to compute session expiry, making result depend on current time."
+     },
+     {
+      "file": "tests/time/test_clock.py",
+      "id": "E2",
+      "line": 16,
+      "snippet": "assert clock.session_expiry() - datetime.now() >= timedelta(hours=1)",
+      "why": "Test compares session_expiry to datetime.now(), both dependent on current time."
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "TIME",
+      "evidence_ids": [
+       "E1",
+       "E2"
+      ],
+      "id": "H1",
+      "prior": 0.85,
+      "statement": "The test fails when run close to midnight because session_expiry returns 23:59:59 of the current day, making the remaining time less than one hour."
+     },
+     {
+      "category": "TIMEZONE_LOCALE",
+      "evidence_ids": [
+       "E1",
+       "E2"
+      ],
+      "id": "H2",
+      "prior": 0.4,
+      "statement": "If the system timezone changes (e.g., CI runs in UTC vs local), the naive datetime.now() may represent a different wall\u2011clock time, affecting the hour calculation."
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1",
+    "H2"
+   ],
+   "rationale": "Test the leading hypothesis H1 about midnight edge\u2011case, then H2, as they are open and H1 has the highest prior probability.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "Freeze the clock just before midnight UTC to see if the session expiry calculation drops below one hour, exposing the midnight edge case.",
+     "perturbations": [
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-12-31T23:59:30Z",
+        "tick": false
+       }
+      }
+     ],
+     "needs_approval": false
+    },
+    {
+     "id": "X12",
+     "hypothesis_id": "H2",
+     "preceding": [],
+     "runs": 30,
+     "why": "Run the test in a far\u2011ahead timezone with a fixed clock to check if naive datetime.now() misinterprets the local hour, revealing timezone\u2011related hour mis\u2011calculation.",
+     "perturbations": [
+      {
+       "kind": "timezone",
+       "params": {
+        "tz": "Pacific/Kiritimati"
+       }
+      },
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-06-15T12:00:00Z",
+        "tick": false
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_started",
+   "id": "X12",
+   "hypothesis_id": "H2",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X12",
+   "hypothesis_id": "H2",
+   "perturbations": [
+    {
+     "kind": "timezone",
+     "params": {
+      "tz": "Pacific/Kiritimati"
+     }
+    },
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-06-15T12:00:00Z",
+      "tick": false
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 0,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "refuted",
+   "deterministic": false,
+   "reason": "the change makes at most 11% difference (0/30 vs 0/30)",
+   "message": null,
+   "direction": "increase"
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-12-31T23:59:30Z",
+      "tick": false
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "assert (datetime.datetime(2023, 12, 31, 23, 59, 59) - datetime.datetime(2023, 12, 31, 23, 59, 30)) >= datetime.timedelta(seconds=3600)\n +  where datetime.datetime(2023, 12, 31, 23, 59, 59) = <function session_expiry at 0x744ffdd947c0>()\n +    where <function session_expiry at 0x744ffdd947c0> = clock.session_expiry\n +  and   datetime.datetime(2023, 12, 31, 23, 59, 30) = <built-in method now of type object at 0x744ffec48b20>()\n +    where <built-in method now of type object at 0x744ffec48b20> = datetime.now\n +  and   datetime.timedelta(seconds=3600) = timedelta(hours=1)",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is confirmed as the cause; fixing the midnight edge case will resolve the flaky test.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

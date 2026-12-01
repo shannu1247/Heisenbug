@@ -1,0 +1,250 @@
+{
+ "score": {
+  "case_id": "order_registry",
+  "expected": "ORDER_POLLUTION",
+  "verdict": "missed",
+  "outcome": "inconclusive",
+  "confirmed": [],
+  "proposed": [
+   "ORDER_POLLUTION"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": false,
+  "deterministic": null,
+  "polluter_correct": false,
+  "fix_verified": null,
+  "llm_calls": 19,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 133.5,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": false
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "inconclusive",
+  "summary": "No hypothesis could be confirmed with the budget available.",
+  "root_causes": [],
+  "refuted": [
+   "H1"
+  ],
+  "inconclusive": [],
+  "reproduction": null,
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The git history shows only a single recent commit (a9cfedb on 2026-11-26) that modified the test file tests/order/test_plugins.py. No other commits affecting this test or its related code were found, so the flakiness likely originates from changes introduced in that commit.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 60,
+  "llm_calls": 19,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/order/test_plugins.py::test_no_plugins_registered"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/order/test_plugins.py::test_no_plugins_registered\",\"file\":\"tests/order/test_plugins.py\",\"line\":4,\"source\":\"   4  def test_no_plugins_registered():\\n   5      assert state.REGISTRY == []\",\"fixtures\":[],\"repo_imports\":{\"state\":\"zoo.state\"},\"calls\":[],\"state_read\":[\"zoo.state.REGISTRY\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/order/test_plugins.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/order/test_plugins.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "end": 200,
+    "path": "zoo/state.py",
+    "start": 1
+   },
+   "ok": false,
+   "preview": "ERROR: file not found: 'zoo/state.py'"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/order/test_plugins.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 3,
+   "tool": "codeintel.search_code",
+   "arguments": {
+    "path": "",
+    "pattern": "REGISTRY"
+   },
+   "ok": true,
+   "preview": "{\"matches\":[{\"file\":\"src/zoo/state.py\",\"line\":6,\"text\":\"REGISTRY: list[str] = []\"},{\"file\":\"src/zoo/state.py\",\"line\":14,\"text\":\"REGISTRY.append(name)\"},{\"file\":\"tests/order/test_plugins.py\",\"line\":5,\"text\":\"assert state.REGISTRY == []\"},{\"file\":\"tests/order/test_zz_plugin_setup.py\",\"line\":6,\"text\":\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/order/test_plugins.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 4,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "end": 200,
+    "path": "src/zoo/state.py",
+    "start": 1
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/zoo/state.py\",\"start\":1,\"end\":29,\"total_lines\":29,\"text\":\"    1  \\\"\\\"\\\"Global state that tests can accidentally share (order pollution).\\\"\\\"\\\"\\n    2  import os\\n    3  \\n    4  CACHE: dict[str, str] = {}\\n    5  SETTINGS = {\\\"debug\\\": False}\\n    6  REGISTRY: list[str] = []\\n    7  \\n "
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 5,
+   "tool": "codeintel.read_source",
+   "arguments": {
+    "line_end": 200,
+    "line_start": 1,
+    "path": "tests/order/test_zz_plugin_setup.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/order/test_zz_plugin_setup.py\",\"start\":1,\"end\":6,\"total_lines\":6,\"text\":\"    1  from zoo import state\\n    2  \\n    3  \\n    4  def test_register_plugin():  # polluter, in a different file from its victim\\n    5      state.register_plugin(\\\"csv-export\\\")\\n    6      assert \\\"csv-expor"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 6,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "Test the hypothesis that a prior test registering a plugin causes the failure by running the flaky test after a clean state and after a test that registers a plugin.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [
+      "tests/parallel/test_export_b.py::test_create_schema_b"
+     ],
+     "runs": 30,
+     "why": "If a prior test registers a plugin, the registry stays non\u2011empty and this test should fail. Running a known plugin\u2011registering test first checks the ORDER_POLLUTION hypothesis.",
+     "perturbations": [],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [],
+   "preceding": [
+    "tests/parallel/test_export_b.py::test_create_schema_b"
+   ],
+   "failures": 0,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "refuted",
+   "deterministic": false,
+   "reason": "the change makes at most 11% difference (0/30 vs 0/30)",
+   "message": null,
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "report",
+   "hypothesis_ids": [],
+   "rationale": "All hypotheses were refuted; no root cause found.",
+   "used_llm": false,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

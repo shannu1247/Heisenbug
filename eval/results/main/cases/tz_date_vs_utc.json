@@ -1,0 +1,304 @@
+{
+ "score": {
+  "case_id": "tz_date_vs_utc",
+  "expected": "TIMEZONE_LOCALE",
+  "verdict": "correct",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "TIMEZONE_LOCALE"
+  ],
+  "proposed": [
+   "TIME",
+   "TIMEZONE_LOCALE"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": true,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 16,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 90,
+  "iterations": 2,
+  "duration_s": 71.6,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "TIMEZONE_LOCALE",
+    "statement": "The test fails when it runs near local midnight because the local date and the UTC date are on different days.",
+    "evidence_ids": [
+     "E1"
+    ],
+    "prior": 0.9,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [
+   "H2"
+  ],
+  "inconclusive": [],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [],
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-12-31T23:59:30Z",
+      "tick": false
+     }
+    },
+    {
+     "kind": "timezone",
+     "params": {
+      "tz": "Pacific/Kiritimati"
+     }
+    }
+   ],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "assert datetime.date(2024, 1, 1) == datetime.date(2023, 12, 31)\n +  where datetime.date(2024, 1, 1) = <built-in method today of type object at 0x7ca4537c4e60>()\n +    where <built-in method today of type object at 0x7ca4537c4e60> = date.today\n +  and   datetime.date(2023, 12, 31) = <built-in method date of datetime.datetime object at 0x7ca45299a3d0>()\n +    where <built-in method date of datetime.datetime object at 0x7ca45299a3d0> = datetime.datetime(2023, 12, 31, 23, 59, 30, tzinfo=datetime.timezone.utc).date\n +      where datetime.datetime(2023, 12, 31, 23, 59, 30, tzinfo=datetime.timezone.utc) = <built-in method now of type object at 0x7ca4537c4b20>(datetime.timezone.utc)\n +        where <built-in method now of type object at 0x7ca4537c4b20> = datetime.now\n +        and   datetime.timezone.utc = timezone.utc"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The only recent change affecting the flaky test is commit a9cfedb (Phase 8) which modified tests/tz/test_timezone.py. No other commits touched this test or its related code, so this commit is the primary suspect for introducing the flakiness.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 90,
+  "llm_calls": 16,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/tz/test_timezone.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/tz/test_timezone.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/tz/test_timezone.py::test_local_date_matches_utc_date"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/tz/test_timezone.py::test_local_date_matches_utc_date\",\"file\":\"tests/tz/test_timezone.py\",\"line\":6,\"source\":\"   6  def test_local_date_matches_utc_date():  # wrong when local time and UTC are on different days\\n   7      assert date.today() == datetime.now(timezone.utc).date()\",\"fix"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb:tests/tz/test_timezone.py"
+   },
+   "ok": false,
+   "preview": "ERROR: \"Blob or Tree named 'tests' not found\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tz"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tz\",\"commits\":[],\"note\":\"No commits touch this path (new or untracked file).\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1",
+    "H2"
+   ],
+   "rationale": "H1 has the highest prior probability; testing it (and H2 as fallback) is the cheapest way to resolve the flakiness.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "Freeze clock just before UTC midnight on year end and run in an extreme ahead timezone to create a local date different from UTC date, testing hypothesis that local midnight causes failure.",
+     "perturbations": [
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-12-31T23:59:30Z",
+        "tick": false
+       }
+      },
+      {
+       "kind": "timezone",
+       "params": {
+        "tz": "Pacific/Kiritimati"
+       }
+      }
+     ],
+     "needs_approval": false
+    },
+    {
+     "id": "X12",
+     "hypothesis_id": "H2",
+     "preceding": [],
+     "runs": 30,
+     "why": "Freeze clock at a moment just before midnight (UTC) to see if the test, which may depend on wall\u2011clock time, becomes flaky when crossing midnight.",
+     "perturbations": [
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-07-15T23:59:55Z",
+        "tick": false
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_started",
+   "id": "X12",
+   "hypothesis_id": "H2",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X12",
+   "hypothesis_id": "H2",
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-07-15T23:59:55Z",
+      "tick": false
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 0,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "refuted",
+   "deterministic": false,
+   "reason": "the change makes at most 11% difference (0/30 vs 0/30)",
+   "message": null,
+   "direction": "increase"
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-12-31T23:59:30Z",
+      "tick": false
+     }
+    },
+    {
+     "kind": "timezone",
+     "params": {
+      "tz": "Pacific/Kiritimati"
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "assert datetime.date(2024, 1, 1) == datetime.date(2023, 12, 31)\n +  where datetime.date(2024, 1, 1) = <built-in method today of type object at 0x7ca4537c4e60>()\n +    where <built-in method today of type object at 0x7ca4537c4e60> = date.today\n +  and   datetime.date(2023, 12, 31) = <built-in method date of datetime.datetime object at 0x7ca45299a3d0>()\n +    where <built-in method date of datetime.datetime object at 0x7ca45299a3d0> = datetime.datetime(2023, 12, 31, 23, 59, 30, tzinfo=datetime.timezone.utc).date\n +      where datetime.datetime(2023, 12, 31, 23, 59, 30, tzinfo=datetime.timezone.utc) = <built-in method now of type object at 0x7ca4537c4b20>(datetime.timezone.utc)\n +        where <built-in method now of type object at 0x7ca4537c4b20> = datetime.now\n +        and   datetime.timezone.utc = timezone.utc",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is confirmed as the cause of flakiness; fixing the timezone handling will resolve the test.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

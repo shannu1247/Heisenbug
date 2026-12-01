@@ -1,0 +1,293 @@
+{
+ "score": {
+  "case_id": "time_late_greeting",
+  "expected": "TIME",
+  "verdict": "correct",
+  "outcome": "root_cause_found",
+  "confirmed": [
+   "TIME"
+  ],
+  "proposed": [
+   "TIME"
+  ],
+  "hypothesis_recall": true,
+  "reproduced": true,
+  "deterministic": true,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 14,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 50.0,
+  "error": null,
+  "notes": [
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "",
+  "name": "main",
+  "fix": false,
+  "no_history": false,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "root_cause_found",
+  "summary": "Root cause confirmed by experiment.",
+  "root_causes": [
+   {
+    "id": "H1",
+    "category": "TIME",
+    "statement": "The test outcome depends on the current local hour, failing after 22:00 when greeting returns \"Hello\"",
+    "evidence_ids": [
+     "E1",
+     "E2"
+    ],
+    "prior": 0.95,
+    "status": "confirmed",
+    "experiment_ids": [
+     "X11"
+    ]
+   }
+  ],
+  "refuted": [],
+  "inconclusive": [],
+  "reproduction": {
+   "hypothesis_id": "H1",
+   "experiment_id": "X11",
+   "preceding": [],
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-01-01T22:30:00Z",
+      "tick": false
+     }
+    },
+    {
+     "kind": "timezone",
+     "params": {
+      "tz": "UTC"
+     }
+    }
+   ],
+   "failures": 30,
+   "runs": 30,
+   "deterministic": true,
+   "message": "AssertionError: assert False\n +  where False = <built-in method startswith of str object at 0x7fbed11a8360>('Good')\n +    where <built-in method startswith of str object at 0x7fbed11a8360> = 'Hello'.startswith\n +      where 'Hello' = <function greeting at 0x7fbed1118720>()\n +        where <function greeting at 0x7fbed1118720> = clock.greeting"
+  },
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": {
+   "summary": "The only recent commit affecting the test file is a9cfedb (Phase\u00a08). No commits were found that modify the implementation code used by the test, and the commit itself only adds new unrelated files. Therefore the history does not reveal a clear source of the flakiness.",
+   "suspect_commits": [
+    "a9cfedb"
+   ]
+  },
+  "runs_used": 60,
+  "llm_calls": 14,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/time/test_clock.py::test_greeting_house_style"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/time/test_clock.py::test_greeting_house_style\",\"file\":\"tests/time/test_clock.py\",\"line\":11,\"source\":\"  11  def test_greeting_house_style():  # wrong after 22:00\\n  12      assert clock.greeting().startswith(\\\"Good\\\")\",\"fixtures\":[],\"repo_imports\":{\"clock\":\"zoo.clock\"},\"calls\":[{\"fun"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 1,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "tests/time/test_clock.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"tests/time/test_clock.py\",\"commits\":[{\"commit\":\"a9cfedb\",\"date\":\"2026-11-26\",\"author\":\"shannu1247\",\"subject\":\"Phase 8\"}],\"note\":\"\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 2,
+   "tool": "codeintel.log_for_path",
+   "arguments": {
+    "limit": 20,
+    "path": "src/time/clock.py"
+   },
+   "ok": true,
+   "preview": "{\"path\":\"src/time/clock.py\",\"commits\":[],\"note\":\"No commits touch this path (new or untracked file).\"}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "submit_result",
+   "arguments": {
+    "evidence": [
+     {
+      "file": "src/zoo/clock.py",
+      "id": "E1",
+      "line": 6,
+      "snippet": "h = datetime.now().hour",
+      "why": "Uses current local time to decide greeting"
+     },
+     {
+      "file": "tests/time/test_clock.py",
+      "id": "E2",
+      "line": 12,
+      "snippet": "assert clock.greeting().startswith(\"Good\")",
+      "why": "Test expects greeting to start with \"Good\" regardless of time"
+     }
+    ],
+    "hypotheses": [
+     {
+      "category": "TIME",
+      "evidence_ids": [
+       "E1",
+       "E2"
+      ],
+      "id": "H1",
+      "prior": 0.95,
+      "statement": "The test outcome depends on the current local hour, failing after 22:00 when greeting returns \"Hello\""
+     }
+    ]
+   },
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 3,
+   "tool": "git.git_show",
+   "arguments": {
+    "revision": "a9cfedb"
+   },
+   "ok": true,
+   "preview": "commit a9cfedb426fe2726f4c2226beb49d8c5975e9c84\nAuthor: shannu1247 <mshanmukhateja1234@gmail.com>\nDate:   2026-11-26 20:48:02 +0530\n\n    Phase 8\n\n--- /dev/null\n+++ b/backend/heisenbug/stats/__init__.py\n@@ -0,0 +1,15 @@\n+\"\"\"Deterministic statistics. The ONLY place where a hypothesis is declared true "
+  },
+  {
+   "type": "agent_step",
+   "agent": "history",
+   "step": 4,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "Test the TIME hypothesis H1, as it is the only open hypothesis and could explain the intermittent failures.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "Freeze the clock just after 22:00 UTC and run in UTC timezone to trigger the suspected hour\u2011dependent failure.",
+     "perturbations": [
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-01-01T22:30:00Z",
+        "tick": false
+       }
+      },
+      {
+       "kind": "timezone",
+       "params": {
+        "tz": "UTC"
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-01-01T22:30:00Z",
+      "tick": false
+     }
+    },
+    {
+     "kind": "timezone",
+     "params": {
+      "tz": "UTC"
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 30,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "confirmed",
+   "deterministic": true,
+   "reason": "fails 30/30 with the change vs 0/30 normally (p=8.5e-18)",
+   "message": "AssertionError: assert False\n +  where False = <built-in method startswith of str object at 0x7fbed11a8360>('Good')\n +    where <built-in method startswith of str object at 0x7fbed11a8360> = 'Hello'.startswith\n +      where 'Hello' = <function greeting at 0x7fbed1118720>()\n +        where <function greeting at 0x7fbed1118720> = clock.greeting",
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "propose_fix",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is confirmed as the cause; fixing the time\u2011dependent logic will resolve the flaky test.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

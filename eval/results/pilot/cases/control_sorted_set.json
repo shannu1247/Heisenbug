@@ -1,0 +1,234 @@
+{
+ "score": {
+  "case_id": "control_sorted_set",
+  "expected": "NONE",
+  "verdict": "true_negative",
+  "outcome": "inconclusive",
+  "confirmed": [],
+  "proposed": [
+   "UNKNOWN"
+  ],
+  "hypothesis_recall": null,
+  "reproduced": null,
+  "deterministic": null,
+  "polluter_correct": null,
+  "fix_verified": null,
+  "llm_calls": 8,
+  "llm_failures": 0,
+  "llm_degraded": false,
+  "sandbox_runs": 60,
+  "iterations": 2,
+  "duration_s": 71.1,
+  "error": null,
+  "notes": [
+   "History agent skipped: no git tools connected.",
+   "Baseline: 0/30 failures normally."
+  ],
+  "good": true
+ },
+ "options": {
+  "cases": "order_cache,tz_epoch_format,control_sorted_set",
+  "name": "pilot",
+  "fix": false,
+  "no_history": true,
+  "offline": false,
+  "budget": 300,
+  "rerun": false,
+  "report_only": false,
+  "quiet": false
+ },
+ "report": {
+  "outcome": "inconclusive",
+  "summary": "No hypothesis could be confirmed with the budget available.",
+  "root_causes": [],
+  "refuted": [
+   "H1"
+  ],
+  "inconclusive": [],
+  "reproduction": null,
+  "polluters": [],
+  "fix": null,
+  "fix_verification": null,
+  "applied": null,
+  "approvals": [],
+  "history": null,
+  "runs_used": 60,
+  "llm_calls": 8,
+  "iterations": 2
+ },
+ "events": [
+  {
+   "type": "tests_collected",
+   "count": 50
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 1,
+   "tool": "codeintel.get_test_context",
+   "arguments": {
+    "nodeid": "tests/controls/test_stable.py::test_sorted_set"
+   },
+   "ok": true,
+   "preview": "{\"nodeid\":\"tests/controls/test_stable.py::test_sorted_set\",\"file\":\"tests/controls/test_stable.py\",\"line\":17,\"source\":\"  17  def test_sorted_set():\\n  18      assert sorted({\\\"b\\\", \\\"a\\\", \\\"c\\\"}) == [\\\"a\\\", \\\"b\\\", \\\"c\\\"]\",\"fixtures\":[],\"repo_imports\":{\"clock\":\"zoo.clock\",\"resources\":\"zoo.resources\",\""
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 2,
+   "tool": "codeintel.search_code",
+   "arguments": {
+    "glob": "**/*.py",
+    "pattern": "def sorted"
+   },
+   "ok": true,
+   "preview": "{\"matches\":[],\"truncated\":false,\"files_searched\":27}"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 4,
+   "tool": "codeintel.search_code",
+   "arguments": {
+    "glob": "**/*.py",
+    "pattern": "sorted("
+   },
+   "ok": false,
+   "preview": "ERROR: invalid regex: missing ), unterminated subpattern at position 6"
+  },
+  {
+   "type": "agent_step",
+   "agent": "forensics",
+   "step": 6,
+   "tool": "(final answer, JSON mode)",
+   "arguments": {},
+   "ok": true,
+   "preview": "accepted"
+  },
+  {
+   "type": "baseline",
+   "failures": 0,
+   "runs": 30,
+   "errors": 0
+  },
+  {
+   "type": "decision",
+   "iteration": 1,
+   "action": "experiment",
+   "hypothesis_ids": [
+    "H1"
+   ],
+   "rationale": "H1 is the only open hypothesis; testing it can confirm whether the test is truly stable or flaky.",
+   "used_llm": true,
+   "overridden": false,
+   "override_reason": ""
+  },
+  {
+   "type": "plan",
+   "experiments": [
+    {
+     "id": "X11",
+     "hypothesis_id": "H1",
+     "preceding": [],
+     "runs": 30,
+     "why": "Combine midnight freeze, extreme timezone, and a seed sweep to expose hidden nondeterminism (date boundaries, timezone offsets, and randomness) despite hypothesis of stability.",
+     "perturbations": [
+      {
+       "kind": "freeze_clock",
+       "params": {
+        "at": "2023-12-31T23:59:59Z",
+        "tick": false
+       }
+      },
+      {
+       "kind": "timezone",
+       "params": {
+        "tz": "Pacific/Kiritimati"
+       }
+      },
+      {
+       "kind": "random_seed",
+       "params": {
+        "seed": [
+         12345,
+         67890,
+         13579,
+         24680,
+         112233,
+         445566,
+         778899,
+         101010,
+         202020,
+         303030
+        ]
+       }
+      }
+     ],
+     "needs_approval": false
+    }
+   ]
+  },
+  {
+   "type": "experiment_started",
+   "id": "X11",
+   "hypothesis_id": "H1",
+   "runs": 30
+  },
+  {
+   "type": "experiment_finished",
+   "experiment_id": "X11",
+   "hypothesis_id": "H1",
+   "perturbations": [
+    {
+     "kind": "freeze_clock",
+     "params": {
+      "at": "2023-12-31T23:59:59Z",
+      "tick": false
+     }
+    },
+    {
+     "kind": "timezone",
+     "params": {
+      "tz": "Pacific/Kiritimati"
+     }
+    },
+    {
+     "kind": "random_seed",
+     "params": {
+      "seed": [
+       12345,
+       67890,
+       13579,
+       24680,
+       112233,
+       445566,
+       778899,
+       101010,
+       202020,
+       303030
+      ]
+     }
+    }
+   ],
+   "preceding": [],
+   "failures": 0,
+   "runs": 30,
+   "errors": 0,
+   "verdict": "refuted",
+   "deterministic": false,
+   "reason": "the change makes at most 11% difference (0/30 vs 0/30)",
+   "message": null,
+   "direction": "increase"
+  },
+  {
+   "type": "decision",
+   "iteration": 2,
+   "action": "report",
+   "hypothesis_ids": [],
+   "rationale": "All hypotheses were refuted; no root cause found.",
+   "used_llm": false,
+   "overridden": false,
+   "override_reason": ""
+  }
+ ]
+}

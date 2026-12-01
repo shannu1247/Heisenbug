@@ -166,8 +166,10 @@ KINDS: dict[str, Kind] = {
         "Repeat the target many times inside ONE Python process. Finds leaks and self-pollution.",
         _obj({"count": {"type": "integer", "minimum": 2, "maximum": 50}}, ["count"]), _repeat),
     "env": Kind(
-        "Set environment variables for the run.",
+        "Set environment variables for the run. Not for TZ, PYTHONHASHSEED, PATH, HOME, "
+        "PYTHONPATH, LD_* or HB_*: use the timezone / hash_seed kinds instead.",
         _obj({"set": {"type": "object", "additionalProperties": {"type": "string"},
+                      "propertyNames": {"not": {"pattern": PROTECTED_ENV.pattern}},
                       "minProperties": 1, "maxProperties": 20}}, ["set"]),
         _env),
     "cwd": Kind(
